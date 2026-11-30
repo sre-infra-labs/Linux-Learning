@@ -169,29 +169,29 @@ usermod -aG sudo-nopw ansible
     sudo nmcli con delete enp7s0
 
     # create the profiles
-    sudo nmcli con add type ethernet con-name hostonly ifname enp1s0
+    sudo nmcli con add type ethernet con-name enp1s0 ifname enp1s0
     sudo nmcli con add type ethernet con-name bridged ifname enp2s0
 
     # configure hostonly (enp1s0). Avoid "Gateway" on this network
-    sudo nmcli con mod hostonly ipv4.method manual ipv4.addresses 192.168.100.55/24
-    sudo nmcli con mod hostonly ipv4.never-default yes
-    sudo nmcli con mod hostonly ipv4.routes "192.168.200.0/24 192.168.100.1"
-    sudo nmcli con mod hostonly ipv6.method disabled
-    sudo nmcli con mod hostonly connection.autoconnect yes
+    sudo nmcli con mod enp1s0 ipv4.method manual ipv4.addresses 192.168.100.55/24
+    sudo nmcli con mod enp1s0 ipv4.never-default yes
+    sudo nmcli con mod enp1s0 ipv4.routes "192.168.200.0/24 192.168.100.1"
+    sudo nmcli con mod enp1s0 ipv6.method disabled
+    sudo nmcli con mod enp1s0 connection.autoconnect yes
 
     # configure bridged (enp2s0)
-    sudo nmcli con mod bridged ipv4.method manual ipv4.addresses 192.168.29.55/24
-    sudo nmcli con mod bridged ipv4.gateway 192.168.29.1
-    sudo nmcli con mod bridged ipv4.dns "192.168.29.1 8.8.8.8"
-    sudo nmcli con mod bridged ipv6.method disabled
-    sudo nmcli con mod bridged connection.autoconnect yes
+    sudo nmcli con mod enp2s0 ipv4.method manual ipv4.addresses 192.168.29.55/24
+    sudo nmcli con mod enp2s0 ipv4.gateway 192.168.29.1
+    sudo nmcli con mod enp2s0 ipv4.dns "192.168.29.1 8.8.8.8"
+    sudo nmcli con mod enp2s0 ipv6.method disabled
+    sudo nmcli con mod enp2s0 connection.autoconnect yes
 
     # Reload and activate
     sudo nmcli con reload
     sudo nmcli device connect enp1s0
     sudo nmcli device connect enp2s0
-    sudo nmcli con up hostonly
-    sudo nmcli con up bridged
+    sudo nmcli con up enp1s0
+    sudo nmcli con up enp2s0
 
     # Verify
     nmcli con show
@@ -329,6 +329,8 @@ sudo netplan try
     # Validate, then apply with auto-rollback (reverts in 120s unless you press Enter)
     sudo netplan generate
     sudo netplan try
+    sudo netplan generate
+    sudo netplan apply
 
     # Verify
     networkctl status enp1s0 enp2s0 --no-pager
@@ -599,7 +601,7 @@ git remote set-url origin git@github.com:sre-infra-labs/Docker-Practice.git
   ssh msi "DISPLAY=:0 nohup firefox"
 ```
 
-# Configure /etc/hosts using Linux-Learning/Fresh-Linux-OS-Setup/etc_hosts_ubuntu.txt
+# Configure /etc/hosts using [Linux-Learning/Fresh-Linux-OS-Setup/etc_hosts_ubuntu.txt](../Fresh-Linux-OS-Setup/etc_hosts_ubuntu.txt)
 ```
   192.168.1.2 officelaptop
   192.168.1.3 msi

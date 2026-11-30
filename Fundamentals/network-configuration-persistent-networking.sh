@@ -29,6 +29,7 @@ nmcli con show enp0s8
 # Set the IP address for the enp0s8 interface
 nmcli con modify enp0s8 ipv4.method manual ipv4.address 192.168.1.202 ipv4.gateway 192.168.1.1 
 
-
+# Get IP4 related info for an interface
+nmcli -f IP4 dev show enp2s0
 
 COMMENTS

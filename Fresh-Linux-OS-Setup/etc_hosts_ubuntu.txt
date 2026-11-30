@@ -120,6 +120,8 @@
 #192.168.1.6 ryzen-bridge0
 #192.168.1.7 tv_rewa
 #192.168.1.8 tv
+#192.168.1.9 lgmonitor
+192.168.1.9 lgmonitor
 192.168.1.15 ajay-mobile
 192.168.1.16 saanvi-mobile
 192.168.1.12 sqlpractice

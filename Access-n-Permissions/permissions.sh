@@ -1,5 +1,6 @@
 # Give specific user permission to write to a folder using +w notation
   # https://askubuntu.com/a/809562
+  # https://www.geeksforgeeks.org/linux-unix/access-control-listsacl-linux/
 setfacl -m u:username:rwx myfolder
 
 

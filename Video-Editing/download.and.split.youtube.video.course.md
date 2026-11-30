@@ -1,7 +1,7 @@
 # Split Video on disk into multiple videos under [Chapter(s)/][Lesson(s)]
 
 Folder -> /stale-storage/Study-Zone/Cloud & DevOps/DevOps & System Design/Master TERRAFORM in ONE VIDEO with AWS | DevOps For Beginners [HINDI] | MPrashant
-YouTube URL -> https://youtu.be/4JYtAf4M88Y
+YouTube URL -> https://youtu.be/2xH21NMzZ5U
 Video file in above folder (already downloaded) -> Master TERRAFORM in ONE VIDEO with AWS ｜ DevOps For Beginners  [HINDI] ｜ MPrashant [4JYtAf4M88Y].webm
 #Output Naming -> chp_NN - Chapter_Name/lsnNNN - Lesson_Name.mkv
 Output Naming -> chp_NN - Chapter_Name.mkv
@@ -12,12 +12,12 @@ Video lsn number should always increase irrespective of chapter.
 ## Ignore below yt-dlp commands to download youtube video.
 ```bash
 # Check available formats
-yt-dlp --cookies-from-browser brave -F https://youtu.be/4JYtAf4M88Y
+yt-dlp --cookies-from-browser brave -F https://youtu.be/2xH21NMzZ5U
 
 # How to choose Video + Audio format
     # Choose VIDEO based on RESOLUTION + FPS + VBR
     # Choose AUDIO with ACODEC = 'opus' and highest VBR
-yt-dlp -f 303+251 https://youtu.be/4JYtAf4M88Y
+yt-dlp -f 303+251 https://youtu.be/2xH21NMzZ5U
 ```
 
 # Video sections [Chapter(s)/][Lesson(s)]
