@@ -149,6 +149,59 @@ usermod -aG sudo-nopw ansible
 - https://github.com/sre-infra-labs/Ansible-Learning/blob/dev/setup/Setup.md
 
 
+# Custom environment variables file (~/.custom_vars) or take it from `Softwares/home-saanvi-backups/.custom_vars`
+
+```bash
+# Create custom env variables file or take it from "Softwares/home-saanvi-backups/.custom_vars"
+cat << 'EOF' > ~/.custom_vars
+# ---- Alert thresholds (defaults shown are used when left blank) ----
+export AWS_ALERT_AGE_HOURS=24
+export AWS_ALERT_S3_BUCKET_SIZE_MB=1024
+
+# Comma-separated: ec2,rds,aurora,ecs,eks,ebs,ami,s3
+export AWS_ALERT_RESOURCES=ec2,rds,aurora,ecs,eks,ebs,ami,s3
+
+# Comma-separated: slack,email
+export AWS_ALERT_CHANNELS=slack,email
+
+# true / false
+export AWS_ALERT_FORCE_ALERT=false
+
+# ---- AWS (leave the keys blank to use the default AWS credential chain) ----
+export AWS_REGION=us-east-1
+export AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE
+export AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY
+# AWS_SESSION_TOKEN=your-session-token-if-using-temporary-credentials
+
+# ---- Slack (required when AWS_ALERT_CHANNELS includes slack) ----
+export SLACK_WEBHOOK_URL=https://hooks.slack.com/services/T00000000/B00000000/XXXXXXXXXXXXXXXXXXXXXXXX
+
+# ---- Email (required when AWS_ALERT_CHANNELS includes email) ----
+export SMTP_HOST=smtp.example.com
+export SMTP_PORT=587
+export SMTP_USER=alerts@example.com
+export SMTP_PASSWORD=your-smtp-password
+export EMAIL_FROM=alerts@example.com
+export EMAIL_TO=ops@example.com,team@example.com
+
+
+# Add custom paths to PATH if needed
+  # export CUSTOM_PATH="/opt/my_tools/bin"
+  # export PATH="$PATH:$CUSTOM_PATH"
+EOF
+
+# Import the file into ~/.bashrc
+cat << 'EOF' >> ~/.bashrc
+
+# Load custom environment variables
+if [ -f ~/.custom_vars ]; then
+    source ~/.custom_vars
+fi
+EOF
+
+```
+
+
 # Set Ipv4
 ```bash
 # On Rhel
@@ -504,11 +557,11 @@ jupyter notebook /stale-storage/GitHub/Python-BootCamp
 
 ```
 
-# Setup alias command for venv
+# Setup alias command for venv in ~/.custom_vars (imported in ~/.bashrc)
 
 ```bash
 # Add below function for shell env
-nano ~/.bashrc
+nano ~/.custom_vars
 
 venv() {
     if [[ -z "${VIRTUAL_ENV}" ]]; then
@@ -1175,13 +1228,13 @@ sudo firewall-cmd --reload
   Conf => /etc/postgresql/16/main/postgresql.conf
   HBA File => /etc/postgresql/16/main/pg_hba.conf
 
-  # Add postgres path in ~/.bashrc
+  # Add postgres path  in ~/.custom_vars (imported in ~/.bashrc)
     # Add postgres path
     export PATH="$PATH:/usr/lib/postgresql/16/bin"
     export PGDATA="/var/lib/postgresql/16/main"
 
-  echo 'export PATH="$PATH:/usr/lib/postgresql/16/bin"' >> ~/.bashrc
-  echo 'export PGDATA="/var/lib/postgresql/16/main"' >> ~/.bashrc
+  echo 'export PATH="$PATH:/usr/lib/postgresql/16/bin"' >> ~/.custom_vars
+  echo 'export PGDATA="/var/lib/postgresql/16/main"' >> ~/.custom_vars
   source ~/.bashrc
 ```
 
