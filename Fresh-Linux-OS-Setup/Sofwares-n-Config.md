@@ -154,25 +154,6 @@ usermod -aG sudo-nopw ansible
 ```bash
 # Create custom env variables file or take it from "Softwares/home-saanvi-backups/.custom_vars"
 cat << 'EOF' > ~/.custom_vars
-# ---- Alert thresholds (defaults shown are used when left blank) ----
-export AWS_ALERT_AGE_HOURS=24
-export AWS_ALERT_S3_BUCKET_SIZE_MB=1024
-
-# Comma-separated: ec2,rds,aurora,ecs,eks,ebs,ami,s3
-export AWS_ALERT_RESOURCES=ec2,rds,aurora,ecs,eks,ebs,ami,s3
-
-# Comma-separated: slack,email
-export AWS_ALERT_CHANNELS=slack,email
-
-# true / false
-export AWS_ALERT_FORCE_ALERT=false
-
-# ---- AWS (leave the keys blank to use the default AWS credential chain) ----
-export AWS_REGION=us-east-1
-export AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE
-export AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY
-# AWS_SESSION_TOKEN=your-session-token-if-using-temporary-credentials
-
 # ---- Slack (required when AWS_ALERT_CHANNELS includes slack) ----
 export SLACK_WEBHOOK_URL=https://hooks.slack.com/services/T00000000/B00000000/XXXXXXXXXXXXXXXXXXXXXXXX
 
