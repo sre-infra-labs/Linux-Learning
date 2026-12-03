@@ -637,8 +637,10 @@ git remote -v
     origin  https://github.com/imajaydwivedi/Docker-Practice.git (push)
 
 
+# for using username & password based github access
 git remote set-url origin https://github.com/sre-infra-labs/Docker-Practice.git
 or
+# for using ssh based github access
 git remote set-url origin git@github.com:sre-infra-labs/Docker-Practice.git
 
 
