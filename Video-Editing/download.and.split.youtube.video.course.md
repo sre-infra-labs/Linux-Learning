@@ -1,6 +1,6 @@
 # Split Video on disk into multiple videos under [Chapter(s)/][Lesson(s)]
 
-Folder -> /stale-storage/Study-Zone/Cloud & DevOps/FreeCodeCamp - Design Software Systems Like a Senior Engineer – Complete Course
+Folder ->  /stale-storage/Study-Zone/Cloud & DevOps/FreeCodeCamp - Design Software Systems Like a Senior Engineer – Complete Course
 YouTube URL -> https://youtu.be/soTfFFIQQ8U
 Video file in above folder (already downloaded) -> Design Software Systems Like a Senior Engineer – Complete Course [soTfFFIQQ8U].webm
 Output Naming -> chp_NN - Chapter_Name/lsnNNN - Lesson_Name.mkv
