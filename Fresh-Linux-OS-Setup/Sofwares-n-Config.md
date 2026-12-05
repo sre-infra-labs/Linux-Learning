@@ -976,7 +976,6 @@ done
 # Docker
   > https://docs.docker.com/engine/install/ubuntu/
 
-
 # Cockpit - https://cockpit-project.org/applications
   # IMPORTANT - Protect Cockpit using GAuth - Linux-Learning/Fresh-Linux-OS-Setup/cockpit-2-step-authentication.md
   # IMPORTANT - Protect hostname cockpit.ajaydwivedi.com using Cloudflare Access - Linux-Learning/Miscellaneous/access-sqlserver-using-cloudflare-tunnel-on-host.md
@@ -1027,16 +1026,60 @@ done
   sudo netstat -pnltu | grep 9090
 ```
 
+# Create Your Own CA with OpenSSL for future uses like in cockpit, pgbackrest backups etc
+
+Do this once, on a secure admin machine (not on the DB servers). The CA private key (`ca.key`) can sign certificates, so keep it offline and protected.
+
+`ca.crt` is used for *IAM Access Anywhere* on aws. More details on [PostgreSQL-Learning/miscellaneous/create-aws-s3-bucket.md](../PostgreSQL-Learning/miscellaneous/create-aws-s3-bucket.md)
+
+```bash
+# Root CA: valid 10 years
+openssl req -x509 -new -nodes -newkey rsa:4096 -sha256 -days 3650 \
+  -keyout ca.key -out ca.crt -subj "/CN=onprem-labnetwork-ca/O=Example" \
+  -addext "basicConstraints=critical,CA:TRUE" \
+  -addext "keyUsage=critical,keyCertSign,cRLSign"
+
+chmod 600 ca.key
+```
+
+
 ## Configure cockpit with SSL if required. NOT REQUIRED if using Cloudflare for domain binding
    # Useful for localhost only. When not exposing to Internet
+
 ```bash
-# Generate ssl certs in /etc/cockpit/ws-certs.d/
-sudo openssl req -new -x509 -days 365 -nodes \
-  -newkey rsa:2048 \
-  -out /etc/cockpit/ws-certs.d/50-cockpit.crt \
+# Step 1 - On the cockpit host: create the private key and a certificate signing request (CSR)
+sudo openssl req -new -nodes -newkey rsa:2048 \
   -keyout /etc/cockpit/ws-certs.d/50-cockpit.key \
+  -out /tmp/cockpit.csr \
   -subj "/CN=centos" \
   -addext "subjectAltName = DNS:centos, DNS:localhost, IP:127.0.0.1"
+
+# Copy the CSR to the admin machine that holds ca.key and ca.crt (from the CA section above)
+scp /tmp/cockpit.csr <admin-user>@<admin-machine>:~/cockpit.csr
+
+# Step 2 - On the admin machine: sign the CSR with your CA (valid 1 year)
+cat > cockpit-san.ext <<'EOF'
+basicConstraints=CA:FALSE
+keyUsage=critical,digitalSignature,keyEncipherment
+extendedKeyUsage=serverAuth
+subjectAltName=DNS:centos,DNS:localhost,IP:127.0.0.1
+EOF
+
+openssl x509 -req -in cockpit.csr \
+  -CA ca.crt -CAkey ca.key -CAcreateserial \
+  -days 365 -sha256 \
+  -extfile cockpit-san.ext \
+  -out cockpit.crt
+
+# Verify the signed cert chains to your CA
+openssl verify -CAfile ca.crt cockpit.crt
+
+# Copy the signed cert and CA cert back to the cockpit host
+scp cockpit.crt ca.crt <cockpit-user>@centos:/tmp/
+
+# Step 3 - On the cockpit host: install the cert (leaf cert followed by CA cert as chain)
+sudo sh -c 'cat /tmp/cockpit.crt /tmp/ca.crt > /etc/cockpit/ws-certs.d/50-cockpit.crt'
+sudo rm -f /tmp/cockpit.csr /tmp/cockpit.crt /tmp/ca.crt
 
 ls -l /etc/cockpit/ws-certs.d/
     root@centos:~# ls -l /etc/cockpit/ws-certs.d/
@@ -1058,6 +1101,11 @@ sudo systemctl restart cockpit.socket
 
 # Validate certification
 openssl s_client -connect localhost:9090 -showcerts
+
+# Validate cockpit cert is trusted by your CA (run on admin machine with ca.crt)
+openssl s_client -connect centos:9090 -servername centos -CAfile ca.crt </dev/null 2>/dev/null | grep "Verify return code"
+# Expected: Verify return code: 0 (ok)
+# Clients (browsers) must also trust ca.crt, otherwise they will still show a warning
 
 ```
 
