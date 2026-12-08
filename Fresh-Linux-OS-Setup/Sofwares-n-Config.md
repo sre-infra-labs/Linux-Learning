@@ -973,8 +973,30 @@ done
 # CPU-X
   > sudo apt-get install cpu-x
 
-# Docker
+# Docker. Also move docker volumes to use /vm-os disk to avoid future space issues.
   > https://docs.docker.com/engine/install/ubuntu/
+
+```bash
+# 1. Stop Docker (this stops all 5 containers)
+sudo systemctl stop docker.socket docker
+
+# 2. Copy the data, keeping ownership, permissions, hard links and xattrs
+sudo mkdir -p /vm-os/docker
+sudo rsync -aHAX --info=progress2 /var/lib/docker/ /vm-os/docker/
+
+# 3. Point Docker at the new location
+sudo tee /etc/docker/daemon.json > /dev/null <<'EOF'
+{
+  "data-root": "/vm-os/docker"
+}
+EOF
+
+# 4. Start Docker and check
+sudo systemctl start docker
+docker info --format 'root={{.DockerRootDir}}'      # expect /vm-os/docker
+docker ps                                            # all 5 containers back up
+docker volume inspect pg-standalone-rhel-data-centos-pg1 --format '{{.Mountpoint}}'
+```
 
 # Cockpit - https://cockpit-project.org/applications
   # IMPORTANT - Protect Cockpit using GAuth - Linux-Learning/Fresh-Linux-OS-Setup/cockpit-2-step-authentication.md
