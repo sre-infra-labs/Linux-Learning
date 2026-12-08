@@ -701,11 +701,11 @@ Host officelaptop
 ```
 find ~ -maxdepth 1 -type l
 
-  > ln -s /stale-storage/Personal/
-  > ln -s /stale-storage/GitHub/
-  > ln -s /stale-storage/Recreation-Zone/
-  > ln -s /stale-storage/Softwares/
-  > ln -s /stale-storage/share/
+  ln -s /stale-storage/Personal/
+  ln -s /stale-storage/GitHub/
+  ln -s /stale-storage/Recreation-Zone/
+  ln -s /stale-storage/Softwares/
+  ln -s /stale-storage/share/
 ```
 
 # Create shortcuts in subdirectories on homedirectory
@@ -917,85 +917,94 @@ Goal: folders are readable by members of the `sambashare` group only, writable b
 Why not `caja-share`: the GUI share feature creates Samba usershares with `usershare_acl=S-1-1-0:F` (Everyone, full control) and `guest ok = yes`. Do not use it for these folders. Remove any existing usershare first (step 5).
 
 ```bash
-  # 1. Install and enable Samba (no caja-share)
-  > sudo apt install -y samba smbclient acl
-  > sudo systemctl enable --now smbd
+# 1. Install and enable Samba (no caja-share)
+sudo apt install -y samba smbclient acl
+sudo systemctl enable --now smbd
 
-  # 2. Group that may use the shares, and your user in it
-  > sudo groupadd -f sambashare
-  > sudo usermod -aG sambashare saanvi
-  > sudo smbpasswd -a saanvi          # Samba password, separate from the Linux login
+# 2. Group that may use the shares, and your user in it
+sudo groupadd -f sambashare
+sudo usermod -aG sambashare saanvi
+sudo smbpasswd -a saanvi          # Samba password, separate from the Linux login
 
-  # 3. Firewall: only the LAN can reach Samba (adjust the subnet)
-  > sudo ufw allow from 192.168.100.0/24 to any app Samba
+# 3. Firewall: Samba only from the LAN and the Docker lab-network (loopback is always allowed)
+sudo ufw allow from 192.168.0.0/16 to any app Samba
+sudo ufw allow from 172.18.0.0/16 to any app Samba     # Docker lab-network (containers)
 
-  # 4. Folder permissions for each shared folder (example: /stale-storage/share-stalestorage)
-  #    - group sambashare owns the folder, setgid so new files keep the group
-  #    - directories 2775 (others read, not write), files 664
-  #    - default ACL so new files and folders get the same rules
-  > D=/stale-storage/share-stalestorage
-  > sudo chgrp -R sambashare "$D"
-  > sudo find "$D" -type d -exec chmod 2775 {} +
-  > sudo find "$D" -type f -exec chmod 664 {} +
-  > sudo setfacl -R -d -m g:sambashare:rwX,o::rX "$D"
+# 4. Folder permissions for each shared folder (example: /stale-storage/share-stalestorage)
+#    - group sambashare owns the folder, setgid so new files keep the group
+#    - directories 2775 (others read, not write), files 664
+#    - default ACL so new files and folders get the same rules
+D=/stale-storage/share-stalestorage
+sudo chgrp -R sambashare "$D"
+sudo chmod 2775 "$D"
+sudo find "$D" -type d -exec chmod 2775 {} +
+sudo find "$D" -type f -exec chmod 664 {} +
+sudo setfacl -R -m g:sambashare:rwX,o::rX "$D"       # access ACL: existing items
+sudo setfacl -R -d -m g:sambashare:rwX,o::rX "$D"    # default ACL: new items
+getfacl -p "$D" | grep -E '^(group|default:group):sambashare|^group::|^other::'   # group:sambashare must show rwx
 
-  # 5. Remove old usershares that grant Everyone access (only after the new share works on the clients)
-  > net usershare list
-  > sudo net usershare delete share-stalestorage
+# 5. Remove old usershares that grant Everyone access (only after the new share works on the clients)
+net usershare list
+sudo net usershare delete share-stalestorage
 
-  # 6. Define the share in /etc/samba/smb.conf (add to the existing [global] section, then the share)
-  > sudo cp /etc/samba/smb.conf /etc/samba/smb.conf.bak.$(date +%F)
-  > sudo nano /etc/samba/smb.conf
+# 6. Define the share in /etc/samba/smb.conf (add to the existing [global] section, then the share)
+sudo cp /etc/samba/smb.conf /etc/samba/smb.conf.bak.$(date +%F)
+sudo nano /etc/samba/smb.conf
 ```
 
 `/etc/samba/smb.conf` additions:
 
 ```ini
 [global]
-   server min protocol = SMB2
-   map to guest = never
-   # restrict to the LAN and loopback (keep the interface line only if the host has a fixed LAN IP)
-   interfaces = 127.0.0.1 192.168.100.1/24
-   bind interfaces only = yes
+ server min protocol = SMB2
+ map to guest = never
+ # listen on loopback and the LAN; containers reach the host at 192.168.100.1 (inside 192.168.0.0/16)
+ interfaces = 127.0.0.1 192.168.0.0/16
+ bind interfaces only = yes
 
 [share-stalestorage]
-   path = /stale-storage/share-stalestorage
-   comment = Shared storage (sambashare group)
-   browseable = yes
-   guest ok = no
-   valid users = @sambashare
-   read only = no
-   write list = @sambashare
-   hosts allow = 192.168.100.0/24 127.0.0.1
-   create mask = 0664
-   directory mask = 2775
-   force group = sambashare
+ path = /stale-storage/share-stalestorage
+ comment = Shared storage (sambashare group)
+ browseable = yes
+ guest ok = no
+ valid users = @sambashare
+ read only = no
+ write list = @sambashare
+ # 172.18.0.0/16 = Docker lab-network: containers reach the host at 192.168.100.1 without NAT,
+ # so Samba sees their 172.18.x.x source address
+ hosts allow = 127.0.0.1 192.168.0.0/16 172.18.0.0/16
+ create mask = 0664
+ directory mask = 2775
+ force group = sambashare
 ```
 
 Check and apply:
 
 ```bash
-  > sudo testparm -s
-  > sudo systemctl restart smbd
-  > smbclient //127.0.0.1/share-stalestorage -U saanvi -c 'ls'      # must work
-  > smbclient //127.0.0.1/share-stalestorage -N -c 'ls'             # must fail: no guest access
-  > stat -c '%A %G %n' /stale-storage/share-stalestorage /stale-storage/share-stalestorage/*   # no 'w' for others (last column of the mode)
+sudo testparm -s
+sudo systemctl restart smbd
+smbclient //127.0.0.1/share-stalestorage -U saanvi -c 'ls'      # must work
+smbclient //127.0.0.1/share-stalestorage -N -c 'ls'             # must fail: no guest access
+stat -c '%A %G %n' /stale-storage/share-stalestorage /stale-storage/share-stalestorage/*   # no 'w' for others (last column of the mode)
 ```
 
 Service account for backup clients (example: pgBackRest repo on `ryzen9`):
 
 ```
-  # Linux user with no login, in sambashare, with its own Samba password
-  > sudo useradd --system -M -s /usr/sbin/nologin -G sambashare pgbackrest
-  > sudo smbpasswd -a pgbackrest        # choose a Samba password; the client keeps it in a credentials file
+# Linux user with no login, in sambashare, with its own Samba password
+sudo useradd --system -M -s /usr/sbin/nologin -G sambashare pgbackrest
+sudo smbpasswd -a pgbackrest        # choose a Samba password; the client keeps it in a credentials file
 
-  # Repo folder: group-writable, others read-only, never world-writable
-  > D=/stale-storage/share-stalestorage/pgbackrest_backups
-  > sudo mkdir -p "$D"
-  > sudo chgrp -R sambashare "$D"
-  > sudo find "$D" -type d -exec chmod 2775 {} +
-  > sudo find "$D" -type f -exec chmod 664 {} +
-  > sudo setfacl -R -d -m g:sambashare:rwX,o::rX "$D"
+# Repo folder: group-writable, others read-only, never world-writable
+D=/stale-storage/share-stalestorage/pgbackrest_backups
+sudo mkdir -p "$D"
+sudo chgrp -R sambashare "$D"
+sudo chmod 2775 "$D"
+sudo find "$D" -type d -exec chmod 2775 {} +
+sudo find "$D" -type f -exec chmod 664 {} +
+sudo setfacl -R -m g:sambashare:rwX,o::rX "$D"       # access ACL: existing items
+sudo setfacl -R -d -m g:sambashare:rwX,o::rX "$D"    # default ACL: new items
+getfacl -p "$D" | grep -E '^(group|default:group):sambashare|^group::|^other::'   # group:sambashare must show rwx
 ```
 
 Clients mount with a credentials file (mode 600, root-owned), not guest access. The client side is in `Setup-Configuration/config-steps/09-pgbackrest.md` section 9.5.
@@ -1003,19 +1012,125 @@ Clients mount with a credentials file (mode 600, root-owned), not guest access. 
 Other users on the LAN: add them to the group and give them a Samba password.
 
 ```bash
-  > sudo usermod -aG sambashare <user>
-  > sudo smbpasswd -a <user>
+sudo usermod -aG sambashare <user>
+sudo smbpasswd -a <user>
 ```
 
 Service accounts (for example a backup client): create a Linux user without login, add it to `sambashare`, and give it a Samba password. Clients then mount with a credentials file (mode 600), not with guest access.
 
 ```bash
-  > sudo useradd --system -M -s /usr/sbin/nologin -G sambashare <service-user>
-  > sudo smbpasswd -a <service-user>
+sudo useradd --system -M -s /usr/sbin/nologin -G sambashare <service-user>
+sudo smbpasswd -a <service-user>
 ```
 
 Note: clients that used guest access (no username) stop working after step 6. Each client must mount with `username=` and `password=` from a credentials file.
 
+
+**Verify the Samba setup** (run on `ryzen9`). Expected results are in the comments:
+
+```bash
+testparm -s 2>&1 | grep -iE 'hosts allow|interfaces|map to guest|guest ok'   # hosts allow lists 127.0.0.1 192.168.0.0/16 172.18.0.0/16; map to guest = never
+sudo systemctl is-active smbd                                                 # active
+sudo ss -ltn | grep -E ':445 '                                                # smbd listening
+sudo ufw status verbose | grep -iE 'samba|192.168.0.0/16|172.18.0.0/16'      # the Samba rules for both subnets
+smbclient //127.0.0.1/share-stalestorage -U saanvi -c 'ls' >/dev/null && echo USER-OK   # USER-OK
+smbclient //127.0.0.1/share-stalestorage -N -c 'ls' >/dev/null 2>&1 || echo GUEST-DENIED   # GUEST-DENIED
+stat -c '%a %U:%G %n' /stale-storage/share-stalestorage                      # 2775 expected: the last digit (others) is 5 = read and execute, no write
+getfacl -p /stale-storage/share-stalestorage/pgbackrest_backups | grep -E '^(group::|group:sambashare|other::|default:group:sambashare)'   # group:sambashare rwx, other r-x
+```
+
+From a container on `lab-network` (run on `centos-pg1` or `centos-pg2`, after 09-pgbackrest.md section 9.5.3):
+
+```bash
+smbclient -L //192.168.100.1 -U pgbackrest -c 'ls' >/dev/null && echo CONTAINER-OK   # CONTAINER-OK
+```
+
+If `CONTAINER-OK` is missing, check `hosts allow` and the `172.18.0.0/16` firewall rule. Checks on the `pgbackrest` user are in 09-pgbackrest.md section 9.5.5.
+
+# SFTP server for pgBackRest repo (ryzen9, Ubuntu)
+
+Goal: pgBackRest writes its repo to `/stale-storage/ftp-stalestorage` over SFTP (the OpenSSH server, not FTP). Access is key-only for one user with no shell, no forwarding, and no password login. Clients are described in `PostgreSQL-Learning/Setup-Configuration/config-steps/09-pgbackrest.md` section 9.6b.
+
+```bash
+# 1. OpenSSH server (Ubuntu Desktop may need it installed)
+sudo apt install -y openssh-server
+sudo systemctl enable --now ssh
+
+# 2. Dedicated user: no login shell, home is the SFTP root
+id pgbackrest-sftp >/dev/null 2>&1 || sudo useradd --system -d /stale-storage/ftp-stalestorage -s /usr/sbin/nologin pgbackrest-sftp
+
+# 3. Folder: owned by the SFTP user (it writes), readable by others, not writable by others
+sudo mkdir -p /stale-storage/ftp-stalestorage/pgbackrest
+sudo chown pgbackrest-sftp:pgbackrest-sftp /stale-storage/ftp-stalestorage /stale-storage/ftp-stalestorage/pgbackrest
+sudo chmod 0755 /stale-storage/ftp-stalestorage /stale-storage/ftp-stalestorage/pgbackrest
+
+# 4. sshd rules for this user only: SFTP subsystem, keys only, no tunnels or shell
+sudo tee /etc/ssh/sshd_config.d/pgbackrest-sftp.conf >/dev/null <<'EOF'
+Match User pgbackrest-sftp
+    ForceCommand internal-sftp
+    PasswordAuthentication no
+    PubkeyAuthentication yes
+    AllowTcpForwarding no
+    X11Forwarding no
+    PermitTTY no
+    AuthorizedKeysFile /etc/ssh/authorized_keys/%u
+EOF
+
+# 5. Public keys live outside the repo folder (paste the client's .pub line from 09-pgbackrest.md 9.6b.1)
+sudo install -d -m 0755 -o root -g root /etc/ssh/authorized_keys
+sudo tee /etc/ssh/authorized_keys/pgbackrest-sftp >/dev/null <<'EOF'
+ssh-ed25519 AAAA...<client public key> postgres@<client-host> pgbackrest
+EOF
+sudo chown root:root /etc/ssh/authorized_keys/pgbackrest-sftp
+sudo chmod 0644 /etc/ssh/authorized_keys/pgbackrest-sftp
+
+# 6. Validate, then check the effective settings for this user
+sudo sshd -t
+sudo sshd -T -C user=pgbackrest-sftp,host=ryzen9,addr=192.168.100.1 | grep -Ei '^(forcecommand|passwordauthentication|allowtcpforwarding|authorizedkeysfile)'
+sudo systemctl reload ssh
+
+# 7. Firewall: SSH from the LAN and the Docker lab-network only
+#    If a rule that allows SSH from anywhere exists, remove it first: sudo ufw status numbered
+sudo ufw allow from 192.168.0.0/16 to any port 22 proto tcp
+sudo ufw allow from 172.18.0.0/16 to any port 22 proto tcp
+
+# 8. Host key fingerprint (clients compare this before trusting ryzen9)
+ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
+```
+
+Verify from a client after 09-pgbackrest.md 9.6b.1 and 9.6b.2 are done:
+
+```bash
+sftp -i /var/lib/pgsql/.ssh/id_ed25519_pgbackrest pgbackrest-sftp@ryzen9
+```
+
+It must open an `sftp>` prompt and show the `pgbackrest` folder with `ls`. A shell login must be refused.
+
+**Verify the SFTP server** (run on `ryzen9`):
+
+```bash
+sudo systemctl is-active ssh                                       # active
+sudo ss -ltn | grep -E ':22 '                                      # sshd listening
+id pgbackrest-sftp                                                 # user exists, no login shell:
+getent passwd pgbackrest-sftp | cut -d: -f7                        # /usr/sbin/nologin
+stat -c '%a %U:%G %n' /stale-storage/ftp-stalestorage /stale-storage/ftp-stalestorage/pgbackrest   # 755 pgbackrest-sftp:pgbackrest-sftp
+stat -c '%a %U:%G %n' /etc/ssh/authorized_keys/pgbackrest-sftp     # 644 root:root
+sudo sshd -t && echo SSHD-CONFIG-OK                                # SSHD-CONFIG-OK
+sudo sshd -T -C user=pgbackrest-sftp,host=ryzen9,addr=192.168.100.1 | grep -Ei '^(forcecommand|passwordauthentication|allowtcpforwarding|x11forwarding|permittty|authorizedkeysfile) '
+#   expect: forcecommand internal-sftp, passwordauthentication no, allowtcpforwarding no,
+#           x11forwarding no, permittty no, authorizedkeysfile /etc/ssh/authorized_keys/%u
+sudo ufw status verbose | grep -E '22/tcp'                         # 192.168.0.0/16 and 172.18.0.0/16 only
+ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub                   # compare with the fingerprint on the PostgreSQL host
+```
+
+From a client (PostgreSQL host, after 09-pgbackrest.md section 9.6b.1 and 9.6b.2):
+
+```bash
+sftp -b - -i /var/lib/pgsql/.ssh/id_ed25519_pgbackrest pgbackrest-sftp@192.168.100.1 <<< 'ls pgbackrest'    # lists the repo folder
+ssh -i /var/lib/pgsql/.ssh/id_ed25519_pgbackrest -o BatchMode=yes pgbackrest-sftp@192.168.100.1 'echo SHELL' || echo SHELL-REFUSED   # SHELL-REFUSED
+```
+
+Checks for the repo and the backup are in 09-pgbackrest.md section 9.6b.6.
 
 # NGinx
   > https://ubuntu.com/tutorials/install-and-configure-nginx#1-overview
@@ -1026,8 +1141,8 @@ Note: clients that used guest access (no username) stop working after step 6. Ea
 
 # OBS Studio
 ```
-  > sudo add-apt-repository ppa:obsproject/obs-studio
-  > sudo apt install obs-studio
+  sudo add-apt-repository ppa:obsproject/obs-studio
+  sudo apt install obs-studio
 ```
 
 # Blender
