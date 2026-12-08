@@ -911,21 +911,111 @@ done
 ```
 
 # Shared Folders (samba) when using "Ubuntu-Mate-Desktop"
-```
-  > https://linuxhint.com/share-folder-on-local-network-with-ubuntu/
-  > sudo apt install samba smbclient caja-share -y
-  > sudo systemctl status smbd
-  > sudo ufw allow 'Samba'
-  > sudo usermod -aG sambashare saanvi
-  > killall caja
-  > caja
 
-  > chmod +775 /hyper-active
-  > chmod +775 /vm-os/
-  > chmod +775 /vm-storage-01
-  > chmod +775 /vm-storage-02
-  > chmod +775 /stale-storage
+Goal: folders are readable by members of the `sambashare` group only, writable by that group, and never world-writable. No guest access.
+
+Why not `caja-share`: the GUI share feature creates Samba usershares with `usershare_acl=S-1-1-0:F` (Everyone, full control) and `guest ok = yes`. Do not use it for these folders. Remove any existing usershare first (step 5).
+
+```bash
+  # 1. Install and enable Samba (no caja-share)
+  > sudo apt install -y samba smbclient acl
+  > sudo systemctl enable --now smbd
+
+  # 2. Group that may use the shares, and your user in it
+  > sudo groupadd -f sambashare
+  > sudo usermod -aG sambashare saanvi
+  > sudo smbpasswd -a saanvi          # Samba password, separate from the Linux login
+
+  # 3. Firewall: only the LAN can reach Samba (adjust the subnet)
+  > sudo ufw allow from 192.168.100.0/24 to any app Samba
+
+  # 4. Folder permissions for each shared folder (example: /stale-storage/share-stalestorage)
+  #    - group sambashare owns the folder, setgid so new files keep the group
+  #    - directories 2775 (others read, not write), files 664
+  #    - default ACL so new files and folders get the same rules
+  > D=/stale-storage/share-stalestorage
+  > sudo chgrp -R sambashare "$D"
+  > sudo find "$D" -type d -exec chmod 2775 {} +
+  > sudo find "$D" -type f -exec chmod 664 {} +
+  > sudo setfacl -R -d -m g:sambashare:rwX,o::rX "$D"
+
+  # 5. Remove old usershares that grant Everyone access (only after the new share works on the clients)
+  > net usershare list
+  > sudo net usershare delete share-stalestorage
+
+  # 6. Define the share in /etc/samba/smb.conf (add to the existing [global] section, then the share)
+  > sudo cp /etc/samba/smb.conf /etc/samba/smb.conf.bak.$(date +%F)
+  > sudo nano /etc/samba/smb.conf
 ```
+
+`/etc/samba/smb.conf` additions:
+
+```ini
+[global]
+   server min protocol = SMB2
+   map to guest = never
+   # restrict to the LAN and loopback (keep the interface line only if the host has a fixed LAN IP)
+   interfaces = 127.0.0.1 192.168.100.1/24
+   bind interfaces only = yes
+
+[share-stalestorage]
+   path = /stale-storage/share-stalestorage
+   comment = Shared storage (sambashare group)
+   browseable = yes
+   guest ok = no
+   valid users = @sambashare
+   read only = no
+   write list = @sambashare
+   hosts allow = 192.168.100.0/24 127.0.0.1
+   create mask = 0664
+   directory mask = 2775
+   force group = sambashare
+```
+
+Check and apply:
+
+```bash
+  > sudo testparm -s
+  > sudo systemctl restart smbd
+  > smbclient //127.0.0.1/share-stalestorage -U saanvi -c 'ls'      # must work
+  > smbclient //127.0.0.1/share-stalestorage -N -c 'ls'             # must fail: no guest access
+  > stat -c '%A %G %n' /stale-storage/share-stalestorage /stale-storage/share-stalestorage/*   # no 'w' for others (last column of the mode)
+```
+
+Service account for backup clients (example: pgBackRest repo on `ryzen9`):
+
+```
+  # Linux user with no login, in sambashare, with its own Samba password
+  > sudo useradd --system -M -s /usr/sbin/nologin -G sambashare pgbackrest
+  > sudo smbpasswd -a pgbackrest        # choose a Samba password; the client keeps it in a credentials file
+
+  # Repo folder: group-writable, others read-only, never world-writable
+  > D=/stale-storage/share-stalestorage/pgbackrest_backups
+  > sudo mkdir -p "$D"
+  > sudo chgrp -R sambashare "$D"
+  > sudo find "$D" -type d -exec chmod 2775 {} +
+  > sudo find "$D" -type f -exec chmod 664 {} +
+  > sudo setfacl -R -d -m g:sambashare:rwX,o::rX "$D"
+```
+
+Clients mount with a credentials file (mode 600, root-owned), not guest access. The client side is in `Setup-Configuration/config-steps/09-pgbackrest.md` section 9.5.
+
+Other users on the LAN: add them to the group and give them a Samba password.
+
+```bash
+  > sudo usermod -aG sambashare <user>
+  > sudo smbpasswd -a <user>
+```
+
+Service accounts (for example a backup client): create a Linux user without login, add it to `sambashare`, and give it a Samba password. Clients then mount with a credentials file (mode 600), not with guest access.
+
+```bash
+  > sudo useradd --system -M -s /usr/sbin/nologin -G sambashare <service-user>
+  > sudo smbpasswd -a <service-user>
+```
+
+Note: clients that used guest access (no username) stop working after step 6. Each client must mount with `username=` and `password=` from a credentials file.
+
 
 # NGinx
   > https://ubuntu.com/tutorials/install-and-configure-nginx#1-overview
