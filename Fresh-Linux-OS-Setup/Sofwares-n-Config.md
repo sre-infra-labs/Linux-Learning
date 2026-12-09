@@ -1336,6 +1336,138 @@ openssl s_client -connect centos:9090 -servername centos -CAfile ca.crt </dev/nu
 
 ```
 
+
+# Floci: AWS emulator | Run AWS/Azure/GCP Locally for Free
+
+```bash
+# *** Step 1: Start Floci using docker container - https://floci.io/floci/getting-started/installation/
+cd Linux-Learning/Fresh-Linux-OS-Setup/floci
+docker compose up -d
+
+curl http://localhost:4566
+
+
+# *** Step 2: Configure AWS CLI using Environment Variables
+  # Setup virtual environment to Active/Deactivate AWS CLI
+cp ~/.custom_vars /tmp/custom_vars
+tee -a <<'EOF' ~/.custom_vars
+
+floci() {
+    if [[ -z "${FLOCI_ENV}" ]]; then
+        export FLOCI_ENV=1
+
+        if [[ -v AWS_ACCESS_KEY_ID ]]; then
+          export ORIGINAL_AWS_ACCESS_KEY_ID=$AWS_ACCESS_KEY_ID
+        fi
+        if [[ -v AWS_SECRET_ACCESS_KEY ]]; then
+          export ORIGINAL_AWS_SECRET_ACCESS_KEY=$AWS_SECRET_ACCESS_KEY
+        fi
+
+        export AWS_ENDPOINT_URL="http://localhost:4566"
+        export AWS_DEFAULT_REGION="ap-south-1"
+        export AWS_ACCESS_KEY_ID="test"
+        export AWS_SECRET_ACCESS_KEY="test"
+
+        # Save original prompt and prepend (floci)
+        export _OLD_FLOCI_PS1="${PS1}"
+        export PS1="(floci) ${PS1}"
+    else
+        unset FLOCI_ENV
+        unset AWS_ENDPOINT_URL
+        unset AWS_DEFAULT_REGION
+        unset AWS_ACCESS_KEY_ID
+        unset AWS_SECRET_ACCESS_KEY
+
+        if [[ -v ORIGINAL_AWS_ACCESS_KEY_ID ]]; then
+          export AWS_ACCESS_KEY_ID=$ORIGINAL_AWS_ACCESS_KEY_ID
+        fi
+        if [[ -v ORIGINAL_AWS_SECRET_ACCESS_KEY ]]; then
+          export AWS_SECRET_ACCESS_KEY=$ORIGINAL_AWS_SECRET_ACCESS_KEY
+        fi
+
+        # Restore original prompt
+        if [[ -n "${_OLD_FLOCI_PS1}" ]]; then
+            export PS1="${_OLD_FLOCI_PS1}"
+            unset _OLD_FLOCI_PS1
+        fi
+    fi
+}
+
+EOF
+
+# --------- Test commands using AWS CLI -------------
+source ~/.bashrc # import ~/.custom_vars content
+floci # Active floci environment
+
+aws sts get-caller-identity
+aws s3 ls
+
+
+# *** Step 3: AWS CLI Profile
+cp ~/.aws/config /tmp/aws_config
+tee -a <<'EOF' ~/.aws/config
+
+[profile floci]
+endpoint_url = http://localhost:4566
+region = ap-south-1
+output = json
+
+EOF
+
+# ----------------------
+
+cp ~/.aws/credentials /tmp/aws_credentials
+tee -a <<'EOF' ~/.aws/credentials
+
+[floci]
+aws_access_key_id = test
+aws_secret_access_key = test
+
+EOF
+
+# --------- Test commands using Profile -------------
+aws sts get-caller-identity --profile floci
+aws s3 ls --profile floci
+
+
+# *** Step 4: Verify the Setup
+# S3 — create a bucket and upload a file
+floci
+aws s3 mb s3://backups--ajaydwivedi
+echo "hello floci" | aws s3 cp - s3://backups--ajaydwivedi/hello.txt
+aws s3 ls s3://backups--ajaydwivedi
+
+# SQS — create a queue and send a message
+aws sqs create-queue --queue-name orders
+aws sqs send-message \
+  --queue-url $AWS_ENDPOINT_URL/000000000000/orders \
+  --message-body '{"event":"order.placed"}'
+
+# DynamoDB — create a table
+aws dynamodb create-table \
+  --table-name Users \
+  --attribute-definitions AttributeName=id,AttributeType=S \
+  --key-schema AttributeName=id,KeyType=HASH \
+  --billing-mode PAY_PER_REQUEST \
+
+
+# *** Step 5: Use in Your Application (Python)
+import boto3
+
+s3 = boto3.client(
+    "s3",
+    endpoint_url="http://localhost:4566",
+    region_name="us-east-1",
+    aws_access_key_id="test",
+    aws_secret_access_key="test",
+)
+
+
+# *** Step 6: Terraform with Floci - https://floci.io/floci/getting-started/terraform/
+
+```
+
+
 # Remote Desktop using VNC - Setup VNC Server
 
 Client - client host that will run vnc viewer

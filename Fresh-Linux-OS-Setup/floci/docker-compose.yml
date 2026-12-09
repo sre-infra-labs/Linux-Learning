@@ -1,0 +1,33 @@
+services:
+  floci:
+    image: floci/floci:latest
+    container_name: floci-aws
+    ports:
+      - "4566:4566"
+    volumes:
+      # Local directory bind mount (default)
+      - ./data:/app/data
+
+  floci-az:
+    image: floci/floci-az:latest
+    container_name: floci-az
+    ports:
+      - "4577:4577"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock  # required for Azure Functions
+
+  floci-gcp:
+    image: floci/floci-gcp:latest
+    container_name: floci-gcp
+    ports:
+      - "4588:4588"
+    volumes:
+      - ./data:/app/data
+      # Enables Docker-backed services (Cloud Run, Cloud SQL, Kafka, GKE)
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      FLOCI_GCP_HOSTNAME: floci-gcp
+      FLOCI_GCP_BASE_URL: http://floci-gcp:4588
+      # Keep state across restarts in the mounted ./data volume
+      FLOCI_GCP_STORAGE_MODE: hybrid
+
