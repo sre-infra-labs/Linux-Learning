@@ -12,7 +12,13 @@ services:
       FLOCI_DEFAULT_REGION: ap-south-1  # Mumbai
       FLOCI_STORAGE_MODE: hybrid        # in-memory + async flush every 5 s (recommended)
       FLOCI_SERVICES_UI_PORT: "4506"
-      FLOCI_SERVICES_UI_CONTAINER_NAME: floci-aws-ui
+
+      # FLOCI_SERVICES_UI_CONTAINER_NAME: floci-aws-ui
+
+      # Use non-default stackport UI
+      FLOCI_SERVICES_UI_IMAGE: davireis/stackport:latest
+      FLOCI_SERVICES_UI_CONTAINER_NAME: floci-stackport
+      FLOCI_SERVICES_UI_INTERNAL_PORT: "8080"   # StackPort listens on 8080, not 4500
 
   floci-az:
     image: floci/floci-az:latest
