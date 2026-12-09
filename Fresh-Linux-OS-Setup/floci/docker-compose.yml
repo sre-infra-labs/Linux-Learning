@@ -9,6 +9,7 @@ services:
       - ./data:/app/data
       - /var/run/docker.sock:/var/run/docker.sock   # needed for the web console sidecar
     environment:
+      FLOCI_DEFAULT_REGION: ap-south-1  # Mumbai
       FLOCI_STORAGE_MODE: hybrid        # in-memory + async flush every 5 s (recommended)
       FLOCI_SERVICES_UI_PORT: "4506"
       FLOCI_SERVICES_UI_CONTAINER_NAME: floci-aws-ui
