@@ -2,7 +2,7 @@
 
 Folder ->  /stale-storage/Study-Zone/Cloud & DevOps/AWS/FreeCodeCamp - AWS CloudOps Engineer Associate (SOA-C03)
 YouTube URL -> https://youtu.be/5JTBS09e7ew
-Video file in above folder (already downloaded) -> 
+Video file in above folder (already downloaded) -> AWS CloudOps Engineer Associate (SOA-C03) Certification Course – Pass the Exam! [5JTBS09e7ew].mp4
 Output Naming -> chp_NN - Chapter_Name/lsnNNN - Lesson_Name.mkv
 #Output Naming -> lsn_NN - Lesson_Name.mkv
 

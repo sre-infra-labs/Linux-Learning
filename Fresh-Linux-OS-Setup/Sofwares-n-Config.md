@@ -1185,7 +1185,9 @@ Checks for the repo and the backup are in 09-pgbackrest.md section 9.6b.6.
 
 ```bash
 # 0. Create custom docker network for use. Auto ip assignment in range 172.18.100.0/24
+docker network ls
 docker network create --subnet=172.18.0.0/16 --ip-range=172.18.100.0/24 lab-network
+docker network inspect -f '{{range .Containers}}{{.Name}} -> {{.IPv4Address}}{{"\n"}}{{end}}' lab-network
 
 # 1. Stop Docker (this stops all 5 containers)
 sudo systemctl stop docker.socket docker
