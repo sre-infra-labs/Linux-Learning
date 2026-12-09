@@ -1339,9 +1339,14 @@ openssl s_client -connect centos:9090 -servername centos -CAfile ca.crt </dev/nu
 
 # Floci: AWS emulator | Run AWS/Azure/GCP Locally for Free
 
-- [floci-aws http://localhost:4566/_floci/ui](https://github.com/floci-io/floci)
-- [floci-az http://localhost:4577/_floci/ui](https://github.com/floci-io/floci-az)
-- [floci-gcp http://localhost:4588/_floci/ui](https://github.com/floci-io/floci-gcp)
+- [floci-aws](https://github.com/floci-io/floci)
+  - [web ui - localhost:4506](http://localhost:4506/_floci/ui)
+- [floci-az](https://github.com/floci-io/floci-az)
+  - [web ui - localhost:4507](http://localhost:4507/_floci/ui)
+- [floci-gcp](https://github.com/floci-io/floci-gcp)
+  - [health - localhost:4588](http://localhost:4588/_floci/health)
+
+Install AWS CLI, Azure CLI & GCP CLI.
 
 ```bash
 # *** Step 1: Start Floci using docker container - https://floci.io/floci/getting-started/installation/
@@ -1351,7 +1356,6 @@ cp ~/GitHub/Linux-Learning/Fresh-Linux-OS-Setup/floci/docker-compose.yml ./
 
 docker compose down
 docker compose up -d
-
 
 curl http://localhost:4566
 
@@ -1377,6 +1381,17 @@ floci() {
         export AWS_ACCESS_KEY_ID="test"
         export AWS_SECRET_ACCESS_KEY="test"
 
+        export AZURE_STORAGE_CONNECTION_STRING="DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://127.0.0.1:4577/devstoreaccount1;QueueEndpoint=http://127.0.0.1:4577/devstoreaccount1-queue;TableEndpoint=http://127.0.0.1:4577/devstoreaccount1-table;"
+
+        # GCP
+        export PUBSUB_EMULATOR_HOST=localhost:4588
+        export FIRESTORE_EMULATOR_HOST=localhost:4588
+        export DATASTORE_EMULATOR_HOST=localhost:4588
+        export STORAGE_EMULATOR_HOST=http://localhost:4588
+        export SECRET_MANAGER_EMULATOR_HOST=localhost:4588
+        export FIREBASE_AUTH_EMULATOR_HOST=localhost:4588
+        export GOOGLE_CLOUD_PROJECT=floci-local
+
         # Save original prompt and prepend (floci)
         export _OLD_FLOCI_PS1="${PS1}"
         export PS1="(floci) ${PS1}"
@@ -1386,6 +1401,17 @@ floci() {
         unset AWS_DEFAULT_REGION
         unset AWS_ACCESS_KEY_ID
         unset AWS_SECRET_ACCESS_KEY
+
+        unset AZURE_STORAGE_CONNECTION_STRING
+
+        # GCP
+        unset PUBSUB_EMULATOR_HOST
+        unset FIRESTORE_EMULATOR_HOST
+        unset DATASTORE_EMULATOR_HOST
+        unset STORAGE_EMULATOR_HOST
+        unset SECRET_MANAGER_EMULATOR_HOST
+        unset FIREBASE_AUTH_EMULATOR_HOST
+        unset GOOGLE_CLOUD_PROJECT
 
         if [[ -v ORIGINAL_AWS_ACCESS_KEY_ID ]]; then
           export AWS_ACCESS_KEY_ID=$ORIGINAL_AWS_ACCESS_KEY_ID
@@ -1473,6 +1499,53 @@ s3 = boto3.client(
 
 
 # *** Step 6: Terraform with Floci - https://floci.io/floci/getting-started/terraform/
+
+
+# *** Step 7: Azure emulator (floci-az) - http://localhost:4577
+# Health check and UI (UI on host port 4507)
+curl http://localhost:4577/_floci/health
+curl -I http://localhost:4507/_floci/ui
+
+# Azure SDK / CLI: point storage at floci-az with the well-known local account
+# (SharedKey is not validated, so the public Azurite-style key works)
+export AZURE_STORAGE_CONNECTION_STRING="DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://127.0.0.1:4577/devstoreaccount1;QueueEndpoint=http://127.0.0.1:4577/devstoreaccount1-queue;TableEndpoint=http://127.0.0.1:4577/devstoreaccount1-table;"
+
+# Test with Azure CLI (az storage ...)
+az account show
+az ad signed-in-user show
+az storage container create --name backups
+az storage container list --output table
+echo "hello floci-az" > /tmp/hello-az.txt
+az storage blob upload --container-name backups --name hello.txt --file /tmp/hello-az.txt
+az storage blob list --container-name backups --output table
+
+# Python
+#   from azure.storage.blob import BlobServiceClient
+#   client = BlobServiceClient.from_connection_string(os.environ["AZURE_STORAGE_CONNECTION_STRING"])
+
+
+# *** Step 8: GCP emulator (floci-gcp) - http://localhost:4588
+# Health check and UI (UI on host port 4508 - the floci-gcp README documents no console, so this may not respond)
+curl http://localhost:4588/_floci/health
+curl -I http://localhost:4508
+
+# GCP SDKs pick these up from the environment (all APIs share port 4588)
+export PUBSUB_EMULATOR_HOST=localhost:4588
+export FIRESTORE_EMULATOR_HOST=localhost:4588
+export DATASTORE_EMULATOR_HOST=localhost:4588
+export STORAGE_EMULATOR_HOST=http://localhost:4588
+export SECRET_MANAGER_EMULATOR_HOST=localhost:4588
+export FIREBASE_AUTH_EMULATOR_HOST=localhost:4588
+export GOOGLE_CLOUD_PROJECT=floci-local
+
+# Test with GCP CLI
+gcloud auth list
+gcloud config list
+
+# Python example (Cloud Storage client honours STORAGE_EMULATOR_HOST)
+#   from google.cloud import storage
+#   client = storage.Client(project="local-test")
+#   client.create_bucket("backups-gcp")
 
 ```
 

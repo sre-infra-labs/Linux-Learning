@@ -9,6 +9,7 @@ services:
       - ./data:/app/data
       - /var/run/docker.sock:/var/run/docker.sock   # needed for the web console sidecar
     environment:
+      FLOCI_STORAGE_MODE: hybrid        # in-memory + async flush every 5 s (recommended)
       FLOCI_SERVICES_UI_PORT: "4506"
       FLOCI_SERVICES_UI_CONTAINER_NAME: floci-aws-ui
 
@@ -22,6 +23,9 @@ services:
     environment:
       FLOCI_AZ_UI_PORT: "4507"
       FLOCI_AZ_UI_CONTAINER_NAME: floci-az-ui
+      FLOCI_AZ_STORAGE_MODE: hybrid        # in-memory + async flush every 5 s (recommended)
+      FLOCI_AZ_SERVICES_SQL_DATA_PLANE_PROVIDER: managed
+      FLOCI_AZ_SERVICES_SQL_ACCEPT_EULA: "Y"   # accept the Microsoft SQL Server EULA
 
   floci-gcp:
     image: floci/floci-gcp:latest
@@ -36,7 +40,7 @@ services:
       FLOCI_GCP_HOSTNAME: floci-gcp
       FLOCI_GCP_BASE_URL: http://floci-gcp:4588
       # Keep state across restarts in the mounted ./data volume
-      FLOCI_GCP_STORAGE_MODE: hybrid
+      FLOCI_GCP_STORAGE_MODE: hybrid        # in-memory + async flush every 5 s (recommended)
       FLOCI_SERVICES_UI_PORT: "4508"
       FLOCI_SERVICES_UI_CONTAINER_NAME: floci-gcp-ui
 
