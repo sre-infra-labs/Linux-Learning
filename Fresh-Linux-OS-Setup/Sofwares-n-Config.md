@@ -1178,10 +1178,15 @@ Checks for the repo and the backup are in 09-pgbackrest.md section 9.6b.6.
 # CPU-X
   > sudo apt-get install cpu-x
 
-# Docker. Also move docker volumes to use /vm-os disk to avoid future space issues.
+# Docker.
   > https://docs.docker.com/engine/install/ubuntu/
+- Also move docker volumes to use /vm-os disk to avoid future space issues.
+- Create lab-network on subnet 172.18.0.0/16
 
 ```bash
+# 0. Create custom docker network for use. Auto ip assignment in range 172.18.100.0/24
+docker network create --subnet=172.18.0.0/16 --ip-range=172.18.100.0/24 lab-network
+
 # 1. Stop Docker (this stops all 5 containers)
 sudo systemctl stop docker.socket docker
 
