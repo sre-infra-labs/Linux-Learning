@@ -1339,10 +1339,19 @@ openssl s_client -connect centos:9090 -servername centos -CAfile ca.crt </dev/nu
 
 # Floci: AWS emulator | Run AWS/Azure/GCP Locally for Free
 
+- [floci-aws http://localhost:4566/_floci/ui](https://github.com/floci-io/floci)
+- [floci-az http://localhost:4577/_floci/ui](https://github.com/floci-io/floci-az)
+- [floci-gcp http://localhost:4588/_floci/ui](https://github.com/floci-io/floci-gcp)
+
 ```bash
 # *** Step 1: Start Floci using docker container - https://floci.io/floci/getting-started/installation/
-cd Linux-Learning/Fresh-Linux-OS-Setup/floci
+mkdir /vm-os/floci
+cd /vm-os/floci
+cp ~/GitHub/Linux-Learning/Fresh-Linux-OS-Setup/floci/docker-compose.yml ./
+
+docker compose down
 docker compose up -d
+
 
 curl http://localhost:4566
 

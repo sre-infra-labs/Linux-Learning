@@ -1,5 +1,5 @@
 services:
-  floci:
+  floci-aws:
     image: floci/floci:latest
     container_name: floci-aws
     ports:
@@ -7,6 +7,10 @@ services:
     volumes:
       # Local directory bind mount (default)
       - ./data:/app/data
+      - /var/run/docker.sock:/var/run/docker.sock   # needed for the web console sidecar
+    environment:
+      FLOCI_SERVICES_UI_PORT: "4506"
+      FLOCI_SERVICES_UI_CONTAINER_NAME: floci-aws-ui
 
   floci-az:
     image: floci/floci-az:latest
@@ -15,6 +19,9 @@ services:
       - "4577:4577"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock  # required for Azure Functions
+    environment:
+      FLOCI_AZ_UI_PORT: "4507"
+      FLOCI_AZ_UI_CONTAINER_NAME: floci-az-ui
 
   floci-gcp:
     image: floci/floci-gcp:latest
@@ -30,4 +37,26 @@ services:
       FLOCI_GCP_BASE_URL: http://floci-gcp:4588
       # Keep state across restarts in the mounted ./data volume
       FLOCI_GCP_STORAGE_MODE: hybrid
+      FLOCI_SERVICES_UI_PORT: "4508"
+      FLOCI_SERVICES_UI_CONTAINER_NAME: floci-gcp-ui
+
+  # One-shot helpers: request each console once so Floci starts its UI sidecar.
+  # The UI is otherwise only started on the first request to /_floci/ui.
+  ui-warmup-aws:
+    image: curlimages/curl:latest
+    depends_on:
+      - floci-aws
+    entrypoint: ["sh", "-c"]
+    command:
+      - until curl -s -o /dev/null --max-time 300 http://floci-aws:4566/_floci/ui; do echo "waiting for floci-aws..."; sleep 2; done; echo "floci-aws UI requested"
+    restart: "no"
+
+  ui-warmup-az:
+    image: curlimages/curl:latest
+    depends_on:
+      - floci-az
+    entrypoint: ["sh", "-c"]
+    command:
+      - until curl -s -o /dev/null --max-time 300 http://floci-az:4577/_floci/ui; do echo "waiting for floci-az..."; sleep 2; done; echo "floci-az UI requested"
+    restart: "no"
 
