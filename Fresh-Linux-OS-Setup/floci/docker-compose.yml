@@ -2,6 +2,7 @@ services:
   floci-aws:
     image: floci/floci:latest
     container_name: floci-aws
+    restart: unless-stopped
     ports:
       - "4566:4566"
     volumes:
@@ -25,6 +26,7 @@ services:
   floci-az:
     image: floci/floci-az:latest
     container_name: floci-az
+    restart: unless-stopped
     ports:
       - "4577:4577"
     volumes:
@@ -39,6 +41,7 @@ services:
   floci-gcp:
     image: floci/floci-gcp:latest
     container_name: floci-gcp
+    restart: unless-stopped
     ports:
       - "4588:4588"
     volumes:
