@@ -1557,6 +1557,37 @@ gcloud config list
 ```
 
 
+## Floci - Local AWS Emulator - Generate SSH Keys
+
+```bash
+# activate virtual env
+floci
+echo $AWS_DEFAULT_REGION
+
+# create key pair for the region
+aws ec2 create-key-pair --key-name mumbai-key --query KeyMaterial --output text > ~/.ssh/floci-mumbai-key.pem
+chmod 600 ~/.ssh/floci-mumbai-key.pem
+
+# use above created key-pair while creation ec2 instances
+aws ec2 run-instances --image-id ami-0593d733c2fc5bd2e \
+  --instance-type t2.micro --key-name mumbai-key --count 1 \
+  --query 'Instances[0].[InstanceId,State.Name]' --output text
+
+# Find instance id
+aws ec2 describe-instances --filters Name=tag:Owner,Values=ajay.dwivedi2007@gmail.com \
+    --query "Reservations[*].Instances[*].{Name:Tags[?Key=='Name']|[0].Value, ID:InstanceId, State:State.Name, PublicIP:PublicIpAddress, PrivateIP:PrivateIpAddress}" --output table
+
+# Connect to created ec2 instance using key-pair
+ssh -i ~/.ssh/floci-mumbai-key.pem root@172.31.0.15
+
+# ssh to ec2 using Instance Connect (NOT WORKING)
+aws ec2-instance-connect ssh --instance-id i-c51c35bda8f3059c3 --os-user ec2-user
+
+# ssh to ec2 using AWS SSM Session Manager (NOT WORKING)
+aws ssm start-session --target i-c51c35bda8f3059c3
+```
+
+
 # Remote Desktop using VNC - Setup VNC Server
 
 Client - client host that will run vnc viewer
