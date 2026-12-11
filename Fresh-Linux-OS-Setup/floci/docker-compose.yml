@@ -56,23 +56,22 @@ services:
       FLOCI_SERVICES_UI_PORT: "4508"
       FLOCI_SERVICES_UI_CONTAINER_NAME: floci-gcp-ui
 
-  # One-shot helpers: request each console once so Floci starts its UI sidecar.
-  # The UI is otherwise only started on the first request to /_floci/ui.
-  ui-warmup-aws:
+  # Keeps Floci's UI sidecars alive. Floci only starts a UI sidecar on the first
+  # request to /_floci/ui and the sidecars have no restart policy, so after a
+  # reboot or crash nothing brings them back. This loop re-requests each UI.
+  ui-warmup:
     image: curlimages/curl:latest
+    restart: unless-stopped
     depends_on:
       - floci-aws
-    entrypoint: ["sh", "-c"]
-    command:
-      - until curl -s -o /dev/null --max-time 300 http://floci-aws:4566/_floci/ui; do echo "waiting for floci-aws..."; sleep 2; done; echo "floci-aws UI requested"
-    restart: "no"
-
-  ui-warmup-az:
-    image: curlimages/curl:latest
-    depends_on:
       - floci-az
+      - floci-gcp
     entrypoint: ["sh", "-c"]
     command:
-      - until curl -s -o /dev/null --max-time 300 http://floci-az:4577/_floci/ui; do echo "waiting for floci-az..."; sleep 2; done; echo "floci-az UI requested"
-    restart: "no"
-
+      - |
+        while true; do
+          curl -s -o /dev/null --max-time 60 http://floci-aws:4566/_floci/ui
+          curl -s -o /dev/null --max-time 60 http://floci-az:4577/_floci/ui
+          curl -s -o /dev/null --max-time 60 http://floci-gcp:4588/_floci/ui
+          sleep 30
+        done
