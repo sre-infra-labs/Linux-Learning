@@ -183,7 +183,9 @@ EOF
 ```
 
 
-# Set Ipv4
+# Set Ipv4 for Inet Adapters (192.168.100.1/16 or 192.168.200.1/16) & NAT
+  # Avoid using Bridge Adapters, and use NAT for internet access inside KVM VMs
+
 ```bash
 # On Rhel
 
@@ -210,6 +212,8 @@ EOF
     sudo nmcli con mod enp1s0 ipv4.method manual ipv4.addresses 192.168.100.55/24
     sudo nmcli con mod enp1s0 ipv4.never-default yes
     sudo nmcli con mod enp1s0 ipv4.routes "192.168.200.0/24 192.168.100.1"
+    sudo nmcli con mod enp1s0 ipv4.routes "172.18.0.0/16 192.168.100.1"
+    sudo nmcli con mod enp1s0 ipv4.routes "172.19.0.0/16 192.168.100.1"
     sudo nmcli con mod enp1s0 ipv6.method disabled
     sudo nmcli con mod enp1s0 connection.autoconnect yes
 
@@ -280,22 +284,24 @@ EOF
 
   # check existing config files
   sudo ls -l /etc/netplan/
+    # set for enp1s0 config file
+  sudo grep -l enp1s0 /etc/netplan/*.yaml
 
   # Edit existing config file
 sudo tee /etc/netplan/50-cloud-init.yaml >/dev/null <<'EOF'
 network:
   version: 2
-  renderer: networkd
   ethernets:
     enp1s0:
       dhcp4: false
-      dhcp6: false
-      accept-ra: false
-      link-local: []
       addresses:
         - 192.168.100.54/24
       routes:
-        - to: 192.168.200.0/24
+        - to: 192.168.0.0/16
+          via: 192.168.100.1
+        - to: 172.18.0.0/16
+          via: 192.168.100.1
+        - to: 172.19.0.0/16
           via: 192.168.100.1
     enp2s0:
       dhcp4: false
@@ -314,8 +320,12 @@ network:
 EOF
 
 sudo chmod 600 /etc/netplan/50-cloud-init.yaml
-sudo netplan generate
+#sudo netplan generate
 sudo netplan try
+
+ip route
+ping -c2 192.168.100.1
+ping -c2 google.com
 
 
 # *****************************************************************************
@@ -372,6 +382,11 @@ sudo netplan try
     ip route
     ip route get 8.8.8.8            # expect: dev enp2s0 src 192.168.29.54
     ip route get 192.168.200.10     # expect: via 192.168.100.1 dev enp1s0
+
+    # Quick test (lasts until reboot) to check if deleting a route has any effect
+    sudo ip route del default via 192.168.100.1 dev enp1s0
+    ping -c2 google.com
+
     ip neigh show dev enp2s0
     resolvectl status enp2s0
     ping -c3 192.168.29.1
