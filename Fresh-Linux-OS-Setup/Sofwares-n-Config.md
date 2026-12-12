@@ -72,8 +72,8 @@ nvidia-smi
 
 # Install helping utilities
 ```
-sudo apt install tldr -y
-sudo dnf install tldr -y
+sudo apt install tldr vim nano git -y
+sudo dnf install tldr vim nano git -y
 
 sudo apt install guake -y
 sudo dnf install guake -y
@@ -123,7 +123,7 @@ usermod -aG sudo-nopw ansible
 ```
 
 # Setup RHEL Host with Ansible
-```
+```bash
 sudo -i
 
 sudo dnf install -y qemu-guest-agent
@@ -321,6 +321,8 @@ EOF
 
 sudo chmod 600 /etc/netplan/50-cloud-init.yaml
 #sudo netplan generate
+sudo netplan apply
+or
 sudo netplan try
 
 ip route
