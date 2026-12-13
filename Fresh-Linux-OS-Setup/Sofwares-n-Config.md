@@ -115,11 +115,14 @@ sudo apt update && sudo apt install -y qemu-guest-agent
 sudo systemctl enable --now qemu-guest-agent
 
 
-adduser ansible
-addgroup sudo-nopw
+sudo adduser ansible
+sudo addgroup sudo-nopw
 echo '%sudo-nopw ALL=(ALL:ALL) NOPASSWD:ALL' | sudo tee /etc/sudoers.d/sudo-nopw > /dev/null
 echo 'saanvi ALL=(ALL) NOPASSWD: /sbin/shutdown, /sbin/poweroff, /sbin/reboot' | sudo tee /etc/sudoers.d/shutdown > /dev/null
-usermod -aG sudo-nopw ansible
+sudo usermod -aG sudo-nopw ansible
+
+cat ~/.ssh/id_ed25519.pub | ssh username@remote_host "mkdir -p ~/.ssh && chmod 700 ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys"
+
 ```
 
 # Setup RHEL Host with Ansible
