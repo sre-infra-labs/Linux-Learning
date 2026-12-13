@@ -89,13 +89,17 @@ sed -n 's/alice/Alice/p' users.txt  # Substitute "alice" with "Alice" and print 
 
 sed -i.bak 's/alice/ALICE/' test.txt # Substitue word "alice" with "ALICE" in myfile (In Place) and create a backup file with .bak extension
 
+# backup file with dynamic name
+sed -i.$(date +%Y%m%d_%H%M%S).bak 's/alice/ALICE/' test.txt
+
+
 # Beginning of line
 sed '/^root/p' users.txt
 
 # End of line
 sed '/bash$/p' /etc/passwd
 
-# Bigginng of line and end of line
+# Beginning of line and end of line
 sed -n '/^root.*bash$/p' test.txt
 
 # Multiple sed commands

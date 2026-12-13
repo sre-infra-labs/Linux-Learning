@@ -6,8 +6,11 @@ Using Common Network Tools
 -> ping
     Can verify host reachability
 
--> ss
+-> ss (Socket Statistics)
     Shows information about local ports that are open
+
+-> nc (Netcat)
+    nc initiates connections or sets up temporary listeners.
 
 -> dig
     Allows for DNS testing
@@ -21,6 +24,7 @@ Using Common Network Tools
 
 -> nslookup
     A deprecated tool that can be used for DNS testing. Replaced by "dig"
+
 
 
 |------------$ tldr nmap
@@ -59,13 +63,28 @@ More information: https://nmap.org/book/man.html.
 # ping server with 3 attempts
 ping -c 3 pgprod
 
+# Check if a remote port is open (Port Scanning)
+nc -zv example.com 80
+
+# Start a simple listener (Mock server)
+nc -l -p 8080
+
+# Send data or transfer a file
+nc -l -p 8080
+
 # scan localhost for open ports and services
 nmap -A localhost > /tmp/nmap-localhost.txt
 less /tmp/nmap-localhost.txt
 
-# get ports being used
+# List all listening TCP and UDP ports with process names
 sudo ss -tunap
 sudo ss -tulnp
+
+# Filter connections by a specific port (e.g., SSH on port 22)
+ss -tn sport = :22 or dport = :22
+
+# View all established connections
+ss -t state established
 
 # Get DNS based information
 sudo dig ajaydwivedi.com
