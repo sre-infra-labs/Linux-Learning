@@ -16,6 +16,10 @@ services:
 
       FLOCI_SERVICES_UI_CONTAINER_NAME: floci-aws-ui
 
+      # Give each ALB/NLB its own addresses in its VPC subnets and resolve its DNS name
+      # to them, as on AWS. Needs Docker-backed VPC networks (on by default).
+      FLOCI_SERVICES_ELBV2_ADDRESSES_IN_VPC: "true"
+
       # Use non-default stackport UI
       # FLOCI_SERVICES_UI_IMAGE: davireis/stackport:latest
       # FLOCI_SERVICES_UI_CONTAINER_NAME: floci-stackport
