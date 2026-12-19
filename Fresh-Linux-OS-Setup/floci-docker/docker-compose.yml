@@ -87,6 +87,11 @@ services:
   # floci-aws-ec2-* or floci-aws-rds-* container (instances, port-forwarders, and
   # RDS backends) every 30 s.
   # Note: a manual `docker stop` of one of these containers will be undone within 30 s.
+  #
+  # It also runs /usr/local/sbin/floci-autostart.sh (installed by the Ansible role
+  # floci_final_step) inside each such container that has it, which starts sshd and
+  # PostgreSQL. This happens when a container starts, when the watchdog starts, and
+  # every 30 minutes. Logic: watchdog/ec2-watchdog.sh.
   ec2-watchdog:
     image: docker:cli
     restart: unless-stopped
@@ -94,17 +99,6 @@ services:
       - floci-aws
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-    entrypoint: ["sh", "-c"]
-    command:
-      - |
-        while true; do
-          docker ps -a --filter "name=^floci-aws-(ec2|rds)-" --format '{{.Names}} {{.State}}' |
-          while read -r c state; do
-            case "$$state" in
-              running|restarting|paused) ;;
-              *) echo "$$(date -Iseconds) $$c is $$state, starting"
-                 docker start "$$c" >/dev/null || echo "failed to start $$c" ;;
-            esac
-          done
-          sleep 30
-        done
+      - ./watchdog:/watchdog:ro
+    entrypoint: ["sh"]
+    command: ["/watchdog/ec2-watchdog.sh"]
