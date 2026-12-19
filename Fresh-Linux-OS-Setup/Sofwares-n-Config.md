@@ -1228,6 +1228,15 @@ sudo systemctl start docker
 docker info --format 'root={{.DockerRootDir}}'      # expect /vm-os/docker
 docker ps                                            # all 5 containers back up
 docker volume inspect pg-standalone-rhel-data-centos-pg1 --format '{{.Mountpoint}}'
+
+# Get all running containers with context, container details, networks attached
+{
+  printf "CONTEXT\tID\tNAMES\tIMAGE\tSTATUS\tNETWORKS\n"
+  for ctx in $(docker context ls -q); do
+    docker --context "$ctx" ps -a --format "$ctx\t{{.ID}}\t{{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Networks}}"
+  done
+} | column -t -s $'\t'
+
 ```
 
 # Cockpit - https://cockpit-project.org/applications
@@ -1379,7 +1388,7 @@ Install AWS CLI, Azure CLI & GCP CLI.
 # *** Step 1: Start Floci using docker container - https://floci.io/floci/getting-started/installation/
 mkdir /vm-os/floci
 cd /vm-os/floci
-cp ~/GitHub/Linux-Learning/Fresh-Linux-OS-Setup/floci/docker-compose.yml ./
+cp ~/GitHub/Linux-Learning/Fresh-Linux-OS-Setup/floci-docker/docker-compose.yml ./
 
 docker compose down
 docker compose up -d

@@ -79,3 +79,32 @@ services:
           curl -s -o /dev/null --max-time 60 http://floci-gcp:4588/_floci/ui
           sleep 30
         done
+
+  # Floci starts each EC2 instance and RDS database as a Docker container with no
+  # restart policy (and does not bring them back after a Docker or floci-aws
+  # restart). When an EC2 container exits, its private IP (e.g. 10.0.101.10) stops
+  # answering and SSH gives "No route to host". This watchdog restarts any stopped
+  # floci-aws-ec2-* or floci-aws-rds-* container (instances, port-forwarders, and
+  # RDS backends) every 30 s.
+  # Note: a manual `docker stop` of one of these containers will be undone within 30 s.
+  ec2-watchdog:
+    image: docker:cli
+    restart: unless-stopped
+    depends_on:
+      - floci-aws
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        while true; do
+          docker ps -a --filter "name=^floci-aws-(ec2|rds)-" --format '{{.Names}} {{.State}}' |
+          while read -r c state; do
+            case "$$state" in
+              running|restarting|paused) ;;
+              *) echo "$$(date -Iseconds) $$c is $$state, starting"
+                 docker start "$$c" >/dev/null || echo "failed to start $$c" ;;
+            esac
+          done
+          sleep 30
+        done
