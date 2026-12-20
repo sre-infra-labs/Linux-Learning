@@ -65,6 +65,7 @@ services:
   # reboot or crash nothing brings them back. This loop re-requests each UI.
   ui-warmup:
     image: curlimages/curl:latest
+    container_name: floci-ui-warmup
     restart: unless-stopped
     depends_on:
       - floci-aws
@@ -94,6 +95,7 @@ services:
   # every 30 minutes. Logic: watchdog/ec2-watchdog.sh.
   ec2-watchdog:
     image: docker:cli
+    container_name: floci-ec2-watchdog
     restart: unless-stopped
     depends_on:
       - floci-aws
