@@ -3,6 +3,9 @@ services:
     image: floci/floci:latest
     container_name: floci-aws
     restart: unless-stopped
+    # Graceful stop on host shutdown: Docker waits this long for SIGTERM to finish
+    # floci's storage flush before force-killing (Docker's default is 10s).
+    stop_grace_period: 120s
     ports:
       - "4566:4566"
     volumes:
@@ -31,6 +34,7 @@ services:
     image: floci/floci-az:latest
     container_name: floci-az
     restart: unless-stopped
+    stop_grace_period: 120s
     ports:
       - "4577:4577"
     volumes:
@@ -46,6 +50,7 @@ services:
     image: floci/floci-gcp:latest
     container_name: floci-gcp
     restart: unless-stopped
+    stop_grace_period: 120s
     ports:
       - "4588:4588"
     volumes:
@@ -67,6 +72,8 @@ services:
     image: curlimages/curl:latest
     container_name: floci-ui-warmup
     restart: unless-stopped
+    init: true               # sh as PID 1 ignores SIGTERM; init forwards it
+    stop_grace_period: 5s
     depends_on:
       - floci-aws
       - floci-az
@@ -97,6 +104,8 @@ services:
     image: docker:cli
     container_name: floci-ec2-watchdog
     restart: unless-stopped
+    init: true
+    stop_grace_period: 5s
     depends_on:
       - floci-aws
     volumes:
