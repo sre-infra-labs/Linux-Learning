@@ -26,12 +26,29 @@ The dot filter takes valid JSON and formats it with proper indentation and synta
 echo '{"name": "Alice", "age": 30}' | jq '.'
 ```
 
-More examples:
+**Related flag: `-c` (`--compact-output`)**
+
+`-c` prints each JSON value on a single line with no indentation. The data is the same; only the formatting changes. Use it when you want one result per line, for example to feed output into `grep`, `while read`, or another tool, or when a multi-line pretty-printed object would be hard to read.
 
 ```bash
 # Compact (single-line) output instead of indented output
 echo '{"name": "Alice", "age": 30}' | jq -c '.'
 # Output: {"name":"Alice","age":30}
+```
+
+```bash
+# With .[] each item prints on its own line, so you can loop over it
+echo '[{"name": "Alice"}, {"name": "Bob"}]' | jq -c '.[]'
+# Output:
+# {"name":"Alice"}
+# {"name":"Bob"}
+```
+
+Without `-c`, the same command prints each object pretty-printed across several lines.
+
+```bash
+# Pretty print a JSON file
+jq '.' path/to/file.json
 ```
 
 ```bash
@@ -64,6 +81,23 @@ echo '{"name": "Alice", "age": 30}' | jq '.email'
 ### 1.3 Extract a Field and Print Raw Output (`-r`)
 
 `-r` (raw output) prints the string without surrounding JSON quotes.
+
+**Related flag: `-n` (`--null-input`)**
+
+By default, jq reads JSON from stdin and runs the filter on each value it reads. `-n` tells jq not to read input at all. It runs the filter once with the input set to `null`.
+
+- Without `-n`, a command that does not pipe any input waits for you to type JSON or press Ctrl+D.
+- With `-n`, the filter runs immediately. `$ARGS` and `--arg` values are still available, so `-n` is useful for building JSON from scratch, such as `jq -n '{name: "Alice"}'`.
+- Inside the filter, the `input` and `inputs` functions can still read stdin when `-n` is set.
+
+```bash
+jq -n --arg host "db01" --arg port "5432" '$ARGS.named'
+# Output:
+# {
+#   "host": "db01",
+#   "port": "5432"
+# }
+```
 
 ```bash
 echo '{"name": "Alice", "age": 30}' | jq -r '.name'
