@@ -2064,7 +2064,7 @@ sudo apt install -y net-tools
 - `find` - https://github.com/sre-infra-labs/Linux-Learning/blob/main/Fundamentals/using-find.sh
 - `sed` - https://github.com/sre-infra-labs/Linux-Learning/blob/main/Fundamentals/using-sed.sh
 - read logs - https://github.com/sre-infra-labs/Linux-Learning/blob/main/Fundamentals/logging.sh
-- `jq` - https://github.com/sre-infra-labs/Linux-Learning/blob/main/Fundamentals/json-processor-jq.sh
+- `jq` - https://github.com/sre-infra-labs/Linux-Learning/blob/main/Fundamentals/json-processor-jq.md
 - `grep` - https://github.com/sre-infra-labs/Linux-Learning/blob/main/Fundamentals/grep-regular-expressions.sh
 - `grep` - https://github.com/sre-infra-labs/Linux-Learning/blob/main/Fundamentals/understanding-grep-&-regular-expressions.sh
 - `tr` - https://github.com/sre-infra-labs/Linux-Learning/blob/main/Fundamentals/using-tr.sh
