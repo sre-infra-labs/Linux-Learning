@@ -1209,6 +1209,22 @@ docker network ls
 docker network create --subnet=172.18.0.0/16 --ip-range=172.18.100.0/24 lab-network
 docker network inspect -f '{{range .Containers}}{{.Name}} -> {{.IPv4Address}}{{"\n"}}{{end}}' lab-network
 
+# 0. Update inotify config limits
+sudo sysctl -w fs.inotify.max_user_watches=524288
+sudo sysctl -w fs.inotify.max_user_instances=10000
+
+sysctl fs.inotify.max_user_instances
+sysctl fs.inotify.max_user_watches
+
+sudo cat /etc/sysctl.d/99-inotify-watches.conf | grep -i fs.inotify.
+
+echo 'fs.inotify.max_user_instances = 10000' | sudo tee /etc/sysctl.d/99-inotify.conf
+echo 'fs.inotify.max_user_watches=524288' | sudo tee /etc/sysctl.d/99-inotify.conf
+
+docker restart docpg-cls2-pg4
+docker ps --filter name=docpg-cls2-pg4
+
+
 # 1. Stop Docker (this stops all 5 containers)
 sudo systemctl stop docker.socket docker
 
