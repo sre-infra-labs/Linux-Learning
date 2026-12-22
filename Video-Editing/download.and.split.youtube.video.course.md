@@ -1,7 +1,7 @@
 # Split Video on disk into multiple videos under [Chapter(s)/][Lesson(s)]
 
 Folder ->  /stale-storage/Study-Zone/Cloud & DevOps/AWS/AWS by MPrashant
-YouTube URL -> https://youtu.be/N4sJj-SxX00
+YouTube URL -> https://youtu.be/ov4WmWgQgsA
 Video file in above folder (already downloaded) -> 
 Output Naming -> chp_NN - Chapter_Name/lsnNNN - Lesson_Name.mkv
 #Output Naming -> lsn_NN - Lesson_Name.mkv
@@ -12,12 +12,14 @@ Video lsn number should always increase irrespective of chapter.
 ## Ignore below yt-dlp commands to download youtube video.
 ```bash
 # Check available formats
-yt-dlp --cookies-from-browser brave -F https://youtu.be/N4sJj-SxX00
+yt-dlp --cookies-from-browser brave -F https://youtu.be/ov4WmWgQgsA
+yt-dlp --cookies-from-browser brave --js-runtimes node -F https://youtu.be/ov4WmWgQgsA
 
 # How to choose Video + Audio format
     # Choose VIDEO based on RESOLUTION + FPS + VBR
     # Choose AUDIO with ACODEC = 'opus' and highest VBR
-yt-dlp -f 313+251 https://youtu.be/N4sJj-SxX00
+yt-dlp -f 401+251 https://youtu.be/ov4WmWgQgsA
+yt-dlp --cookies-from-browser brave --js-runtimes node -f 401+251 https://youtu.be/ov4WmWgQgsA
 ```
 
 # Video sections [Chapter(s)/][Lesson(s)]
