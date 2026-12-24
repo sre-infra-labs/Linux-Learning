@@ -9,8 +9,17 @@ Using Common Network Tools
 -> ss (Socket Statistics)
     Shows information about local ports that are open
 
+    # Example 01 - All listening ports
+    ss -tlnp
+
+    # Example 02 - All listening & Established connections. Just to check if connections are reaching to this host
+    ss -tlnap
+
 -> nc (Netcat)
     nc initiates connections or sets up temporary listeners.
+
+    # Example 01 - Check if remote host is listening on port 5432
+    nc -zv -w 5 docpg-cls1-writer 5432
 
 -> dig
     Allows for DNS testing
