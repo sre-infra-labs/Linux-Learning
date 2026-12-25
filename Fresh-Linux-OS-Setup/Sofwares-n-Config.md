@@ -632,6 +632,14 @@ sudo pip3 install psutil
 ssh-keygen
 cat ~/.ssh/id_ed25519.pub
 
+# Add public key "~/.ssh/id_ed25519.pub" to Github Account > SSH and GPG keys > SSH keys > <user@host>
+
+# Test access
+ssh -T git@github.com
+
+# now clone git repo
+git clone git@github.com:saanvidwivedi/grade3.git
+
 # if remote url issue
 git remote -v
     origin  https://github.com/imajaydwivedi/Docker-Practice.git (fetch)
@@ -643,8 +651,6 @@ git remote set-url origin https://github.com/sre-infra-labs/Docker-Practice.git
 or
 # for using ssh based github access
 git remote set-url origin git@github.com:sre-infra-labs/Docker-Practice.git
-
-
 
 ```
 
@@ -1255,10 +1261,12 @@ docker volume inspect pg-standalone-rhel-data-centos-pg1 --format '{{.Mountpoint
 
 ```
 
-# Cockpit - https://cockpit-project.org/applications
+# Cockpit - https://cockpit-project.org/applications - Directly on Host
   # IMPORTANT - Protect Cockpit using GAuth - Linux-Learning/Fresh-Linux-OS-Setup/cockpit-2-step-authentication.md
+  # IMPORTANT - To use cockpit via Cloudflare Published Applications, we need to config /etc/cockpit/cockpit.conf. Follow `Linux-Learning/Fresh-Linux-OS-Setup/cockpit-2-step-authentication.md` guide.
   # IMPORTANT - Protect hostname cockpit.ajaydwivedi.com using Cloudflare Access - Linux-Learning/Miscellaneous/access-sqlserver-using-cloudflare-tunnel-on-host.md
-```
+
+```bash
   sudo apt-get install -y cockpit
   sudo systemctl enable --now cockpit.socket
   sudo usermod -aG sudo $USER
@@ -1762,7 +1770,8 @@ sudo firewall-cmd --reload
 # Postgres & PgAdmin
   > https://medium.com/@malymohsem/say-goodbye-to-downtime-upgrade-postgresql-14-to-16-effortlessly-with-pg-upgrade-42ef4dbf8524
   > https://www.postgresql.org/download/linux/ubuntu/
-```
+
+```bash
   sudo sh -c 'echo "deb https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" > /etc/apt/sources.list.d/pgdg.list'
   wget --quiet -O - https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo apt-key add -
   sudo apt-get update
@@ -1795,7 +1804,7 @@ sudo firewall-cmd --reload
 
 
   > Restore sample dbs
-```
+```bash
     /PostgreSQL/14/bin> pg_restore -h localhost -d dvdrental /stale-storage/Softwares/PostgreSQL/PostgreSQL-Sample-Dbs/dvdrental.tar
 
     > Create role before restore of forumdb
@@ -1819,7 +1828,7 @@ sudo firewall-cmd --reload
 
 
   > Add new tablespace
-
+```
 
 # PowerShell
 # ps modules
