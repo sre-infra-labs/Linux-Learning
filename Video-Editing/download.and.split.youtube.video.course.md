@@ -1,7 +1,7 @@
 # Split Video on disk into multiple videos under [Chapter(s)/][Lesson(s)]
 
-Folder ->  /stale-storage/Study-Zone/Cloud & DevOps/AWS/AWS by MPrashant
-YouTube URL -> https://youtu.be/ov4WmWgQgsA
+Folder ->  /stale-storage/Study-Zone/Cloud & DevOps/DevOps & System Design/Kubernetes for Beginners by MPrashant
+YouTube URL -> https://youtu.be/rBeyHDKLVqM
 Video file in above folder (already downloaded) -> 
 Output Naming -> chp_NN - Chapter_Name/lsnNNN - Lesson_Name.mkv
 #Output Naming -> lsn_NN - Lesson_Name.mkv
@@ -12,47 +12,45 @@ Video lsn number should always increase irrespective of chapter.
 ## Ignore below yt-dlp commands to download youtube video.
 ```bash
 # Check available formats
-yt-dlp --cookies-from-browser brave -F https://youtu.be/ov4WmWgQgsA
-yt-dlp --cookies-from-browser brave --js-runtimes node -F https://youtu.be/ov4WmWgQgsA
+yt-dlp --cookies-from-browser brave --js-runtimes node -F https://youtu.be/rBeyHDKLVqM
 
 # How to choose Video + Audio format
     # Choose VIDEO based on RESOLUTION + FPS + VBR
     # Choose AUDIO with ACODEC = 'opus' and highest VBR
-yt-dlp -f 401+251 https://youtu.be/ov4WmWgQgsA
-yt-dlp --cookies-from-browser brave --js-runtimes node -f 401+251 https://youtu.be/ov4WmWgQgsA
+yt-dlp --cookies-from-browser brave --js-runtimes node -f 313+251 https://youtu.be/rBeyHDKLVqM
 ```
 
 # Video sections [Chapter(s)/][Lesson(s)]
 
-00:00:00 Intro of Course
-00:00:33 What you will Learn?
-00:05:45 Overview of Topics
-00:07:03 What is Virtualization?
-00:15:45 What is Cloud Computing?
-00:28:21 What is AWS? 
-00:39:28 AWS Account Setup
-00:43:41 AWS IAM Service
-01:09:00 AWS CLI Configuration
-01:20:35 AWS EC2 Service
-02:00:12 AWS EBS Service
-02:39:56 AWS AMI
-02:56:44 AWS ELB & ASG Service
-03:38:14 AWS S3 Service
-04:25:05 AWS RDS Service
-04:55:53 AWS DynamoDB Service
-05:24:01 AWS Lambda Function
-05:46:24 AWS CloudFormation IAC
-06:08:06 AWS Route53 Service
-06:36:43 AWS CloudFront CDN
-06:53:57 AWS VPC
-07:27:16 AWS VPC Creation 
-07:39:24 AWS Billing and Organization
-07:47:18 AWS Amplify - Full Stack Web Demo
-08:30:57 AWS ECS (Elastic Container Service)
-08:48:27 AWS EKS (Elastic Kubernetes Servie)
-09:16:05 Bonus Must learn Session
-09:16:06 What is Terraform?
-09:23:52 Understand DNS working with Practical
-09:59:39 Understand SSL/TLS Certificates and Encryptions
+00:00:00 Intro
+00:02:21 What is kubernetes?
+00:02:53 What is orchestration?
+00:04:07 Use case of kubernetes
+00:06:36 Architecture of kubernetes
+00:10:01 what is a pod
+00:10:59 components of k8
+00:15:55 Installation of K8 on Windows
+00:24:08 Installation of K8 on MAC
+00:31:10 Installation of K8 on Linux
+00:37:08 Quick overview of our k8 setup
+00:39:05 Deployment of nginx
+00:45:48 Summary of commands used
+00:49:35 Demo Webapp Project
+00:59:04 Deployment of our Webapp
+01:03:11 Exposing PORT using service
+01:04:41 Rollout in K8
+01:10:33 Rollback in K8
+01:13:35 Self-Healing in K8
+01:20:26 Scaling our App
+01:25:03 YAML config for deployment and service
+01:41:53 Overview of Multi-container app
+01:49:55 Deployment of Multi-container app
+01:51:12 Multiple containers in single POD
+01:59:09 Single K8 Config File
+02:00:19 Multiple containers in Separate POD
+02:10:20 ConfigMaps
+02:21:07 Volume and Data
+02:30:05 Persistent Volume
+02:49:47 HostPath Volume
 
 
