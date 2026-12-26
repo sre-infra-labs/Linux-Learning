@@ -1033,7 +1033,7 @@ sudo setfacl -R -d -m g:sambashare:rwX,o::rX "$D"    # default ACL: new items
 getfacl -p "$D" | grep -E '^(group|default:group):sambashare|^group::|^other::'   # group:sambashare must show rwx
 ```
 
-Clients mount with a credentials file (mode 600, root-owned), not guest access. The client side is in `Setup-Configuration/config-steps/09-pgbackrest.md` section 9.5.
+Clients mount with a credentials file (mode 600, root-owned), not guest access. The client side is in `setup-configuration/config-steps/09-pgbackrest.md` section 9.5.
 
 Other users on the LAN: add them to the group and give them a Samba password.
 
@@ -1075,7 +1075,7 @@ If `CONTAINER-OK` is missing, check `hosts allow` and the `172.18.0.0/16` firewa
 
 # SFTP server for pgBackRest repo (ryzen9, Ubuntu)
 
-Goal: pgBackRest writes its repo to `/stale-storage/ftp-stalestorage` over SFTP (the OpenSSH server, not FTP). Access is key-only for one user with no shell, no forwarding, and no password login. Clients are described in `PostgreSQL-Learning/Setup-Configuration/config-steps/09-pgbackrest.md` section 9.6b.
+Goal: pgBackRest writes its repo to `/stale-storage/ftp-stalestorage` over SFTP (the OpenSSH server, not FTP). Access is key-only for one user with no shell, no forwarding, and no password login. Clients are described in `PostgreSQL-Learning/setup-configuration/config-steps/09-pgbackrest.md` section 9.6b.
 
 ```bash
 # 1. OpenSSH server (Ubuntu Desktop may need it installed)
@@ -1772,34 +1772,37 @@ sudo firewall-cmd --reload
   > https://www.postgresql.org/download/linux/ubuntu/
 
 ```bash
-  sudo sh -c 'echo "deb https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" > /etc/apt/sources.list.d/pgdg.list'
-  wget --quiet -O - https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo apt-key add -
-  sudo apt-get update
-  sudo apt-get -y install postgresql-16
-  sudo pg_lsclusters
-  sudo ufw allow 5432/tcp
+sudo sh -c 'echo "deb https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" > /etc/apt/sources.list.d/pgdg.list'
+wget --quiet -O - https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo apt-key add -
+sudo apt-get update
+sudo apt-get -y install postgresql-18
+sudo pg_lsclusters
+sudo ufw allow 5432/tcp
 
-  # Allow access to PostgreSQL (Port 5432) from local networks only
-  sudo ufw allow from 192.168.0.0/16 to any port 5432 proto tcp
+# Allow access to PostgreSQL (Port 5432) from local networks only
+sudo ufw allow from 192.168.0.0/16 to any port 5432 proto tcp
 
-  # check udp 1434
-  nc -vuz 192.168.1.6 1434
+# check udp 1434
+nc -vuz 192.168.1.6 1434
 
-  # check tcp 5432
-  nc -vz 192.168.1.6 5432
+# check tcp 5432
+nc -vz 192.168.1.6 5432
 
 
-  Conf => /etc/postgresql/16/main/postgresql.conf
-  HBA File => /etc/postgresql/16/main/pg_hba.conf
+Conf => /etc/postgresql/18/main/postgresql.conf
+HBA File => /etc/postgresql/18/main/pg_hba.conf
 
-  # Add postgres path  in ~/.custom_vars (imported in ~/.bashrc)
-    # Add postgres path
-    export PATH="$PATH:/usr/lib/postgresql/16/bin"
-    export PGDATA="/var/lib/postgresql/16/main"
+# Add postgres bin path to $PATH for all users
+echo 'export PATH="$PATH:/usr/lib/postgresql/18/bin"' | sudo tee /etc/profile.d/postgresql18.sh
+sudo chmod +x /etc/profile.d/postgresql18.sh
 
-  echo 'export PATH="$PATH:/usr/lib/postgresql/16/bin"' >> ~/.custom_vars
-  echo 'export PGDATA="/var/lib/postgresql/16/main"' >> ~/.custom_vars
-  source ~/.bashrc
+source /etc/profile.d/postgresql18.sh
+
+which pg_controldata
+sudo -i -u postgres which pg_controldata
+
+# read pg_controldata file to get idea about postgres db instance
+sudo -i -u postgres pg_controldata "$(psql -tAc 'show data_directory;')"
 ```
 
 
