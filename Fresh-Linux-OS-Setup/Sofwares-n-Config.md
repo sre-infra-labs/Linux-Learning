@@ -683,15 +683,15 @@ git clone git@github.com:saanvidwivedi/grade3.git
 
 # if remote url issue
 git remote -v
-    origin  https://github.com/imajaydwivedi/Docker-Practice.git (fetch)
-    origin  https://github.com/imajaydwivedi/Docker-Practice.git (push)
+    origin  https://github.com/saanvidwivedi/grade3.git (fetch)
+    origin  https://github.com/saanvidwivedi/grade3.git (push)
 
 
 # for using username & password based github access
-git remote set-url origin https://github.com/sre-infra-labs/Docker-Practice.git
+git remote set-url origin https://github.com/saanvidwivedi/grade3.git
 or
 # for using ssh based github access
-git remote set-url origin git@github.com:sre-infra-labs/Docker-Practice.git
+git remote set-url origin git@github.com:saanvidwivedi/grade3.git
 
 ```
 
@@ -748,17 +748,16 @@ nano ~/.ssh/config
  |           |
  V           V
 
-Host msi
-  HostName msi
-  ForwardX11Trusted yes
+Host pi
   User saanvi
+
+Host msi msi-airtel docpg-cls*-* kube*
+  User ansible
 
 Host ajay-mobile
   User u0_a432
   Port 8022
 
-Host officelaptop
-  User ajaydwivedi
 ```
 
 # Sofware Manager
