@@ -8,6 +8,42 @@
 > [!NOTE] To fix missing Hibernate warning
 [hibernate-missing-on-ubuntu.md](./hibernate-missing-on-ubuntu.md)
 
+```bash
+# Configure "Hibernate after suspend" delay by 1 hour
+sudo mkdir -p /etc/systemd/sleep.conf.d
+sudo tee /etc/systemd/sleep.conf.d/hibernate-delay.conf << 'EOF'
+[Sleep]
+HibernateDelaySec=1h
+EOF
+sudo systemctl daemon-reload
+
+# Verify
+systemd-analyze cat-config systemd/sleep.conf | grep -E "^[^#]"
+
+# -----------------------------------------------------------------------------
+
+# Apply optimal "Power Settings" in Cinnamon GNome settings
+  # Turn off the screen when inactive for: 30 minutes (1800 seconds)
+  gsettings set org.cinnamon.settings-daemon.plugins.power sleep-display-ac 1800
+
+  # Suspend when inactive for: Never (0)
+  gsettings set org.cinnamon.settings-daemon.plugins.power sleep-inactive-ac-timeout 0
+
+  # When the power button is pressed: Hibernate
+  gsettings set org.cinnamon.settings-daemon.plugins.power button-power 'hibernate'
+
+  # Enable Hybrid Sleep: Off (false)
+  gsettings set org.cinnamon.settings-daemon.plugins.power enable-hybrid-sleep false
+
+  # Enable Hibernate after suspend: On (true)
+  gsettings set org.cinnamon.settings-daemon.plugins.power enable-hibernate-after-suspend true
+
+  # Power mode: Performance
+  powerprofilesctl set performance
+
+# Verify - Open "Power Management" from Menu
+```
+
 # How to attach network to KVM VM
 
 ```bash
