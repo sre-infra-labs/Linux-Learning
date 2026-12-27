@@ -11,7 +11,7 @@
 ## Root Cause Summary
 1. **Missing Kernel Resume Parameters:** A kernel/system update stripped `resume=` and `resume_offset=` from `/etc/default/grub`, causing the kernel to hide sleep/hibernation states.
 2. **LVM Early-Boot UUID Resolution Issue:** Setting `resume=UUID=...` failed during early boot because the kernel could not resolve the UUID before LVM device-mapper nodes initialized, leaving `/sys/power/resume` unconfigured (`0:0`) and causing `systemd-logind` to report `CanHibernate` as `('na',)`.
-3. **Polkit Permissions:** Ubuntu 26.04 uses JavaScript `.rules` files in `/etc/polkit-1/rules.d/` to authorize desktop users to trigger hibernation from the GUI menu.
+3. **Polkit Permissions:** Ubuntu 26.04 uses JavaScript `.rules` files in `/etc/polkit-1/rules.d/` to authorize desktop users to trigger hibernation from the GUI menu. Ubuntu's own `/usr/share/polkit-1/rules.d/com.ubuntu.desktop.rules` explicitly returns `polkit.Result.NO` for the hibernate actions ("Disable hibernate by default in Ubuntu"), which hides Hibernate from the menu even when `CanHibernate` is `yes`. A local rule in `/etc/polkit-1/rules.d/` overrides it (see Phase 6).
 
 ---
 
@@ -130,3 +130,47 @@ gdbus call --system --dest org.freedesktop.login1 --object-path /org/freedesktop
 * `/sys/power/resume` → **`252:0`** (Active LVM device major:minor ID)
 * `CanHibernate` → **`('yes',)`**
 * Both **Suspend** and **Hibernate** buttons restored in Cinnamon's session menu.
+
+---
+
+### Phase 6: Overriding Ubuntu's Default Hibernate Block (Polkit, all users)
+**Problem:** Even with `CanHibernate` = `yes`, Hibernate stayed hidden and holding Alt in the menu did not reveal it. Checking the polkit rules found Ubuntu's default block:
+```bash
+grep -n -i -A8 hibernat /usr/share/polkit-1/rules.d/com.ubuntu.desktop.rules
+```
+```
+// Disable hibernate by default in Ubuntu
+... return polkit.Result.NO;   // org.freedesktop.upower.hibernate, org.freedesktop.login1.hibernate,
+                               // org.freedesktop.login1.handle-hibernate-key, ...-hibernate-multiple-sessions
+```
+
+**Fix:** Polkit reads rule files in lexical order of their basename and the first rule that returns a result wins. `10-enable-hibernate.rules` sorts before `com.ubuntu.desktop.rules`, so it takes precedence. The rule allows hibernate for all users, whether or not they have a desktop session (no `subject.active` or `subject.local` check):
+```bash
+sudo tee /etc/polkit-1/rules.d/10-enable-hibernate.rules << 'EOF'
+// Enable hibernate for all users, with or without a desktop session.
+// Overrides /usr/share/polkit-1/rules.d/com.ubuntu.desktop.rules
+polkit.addRule(function(action, subject) {
+    if (action.id == "org.freedesktop.login1.hibernate" ||
+        action.id == "org.freedesktop.login1.handle-hibernate-key" ||
+        action.id == "org.freedesktop.login1.hibernate-multiple-sessions" ||
+        action.id == "org.freedesktop.upower.hibernate") {
+        return polkit.Result.YES;
+    }
+});
+EOF
+```
+
+**Security note:** Any local or remote user who can log in can now hibernate the machine. That's acceptable on a single-user machine. On a shared machine, restrict the rule with `subject.isInGroup("sudo")` or a user check.
+
+**Verify:** exit code `0` means the action is now allowed for your session. Polkit reloads rules on change, so no reboot is needed:
+```bash
+pkcheck --action-id org.freedesktop.login1.hibernate --process $$ --allow-user-interaction; echo $?
+```
+Then open the session menu and confirm Hibernate is listed without holding Alt.
+
+**Undo:**
+```bash
+sudo rm /etc/polkit-1/rules.d/10-enable-hibernate.rules
+```
+
+**Status:** The Phase 6 rule was written and the commands above were given, but the install and the `pkcheck` result were not confirmed in this session. Record the result here once verified.
