@@ -3,6 +3,11 @@
 - Ubuntu - Cinnamon - 
 - Fedora - Cinnamon - https://fedoraproject.org/spins/cinnamon
 
+> [!CAUTION] Avoid lvm for os/root partition. Otherwise Hibernate won't work by default.
+
+> [!NOTE] To fix missing Hibernate warning
+[hibernate-missing-on-ubuntu.md](./hibernate-missing-on-ubuntu.md)
+
 # How to attach network to KVM VM
 
 ```bash
