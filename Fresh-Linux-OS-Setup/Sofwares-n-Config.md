@@ -1359,6 +1359,9 @@ Do this once, on a secure admin machine (not on the DB servers). The CA private 
 
 `ca.crt` is used for *IAM Access Anywhere* on aws. More details on [PostgreSQL-Learning/miscellaneous/create-aws-s3-bucket.md](../PostgreSQL-Learning/miscellaneous/create-aws-s3-bucket.md)
 
+> [!IMPORTANT] Saved on path
+> `/stale-storage/Softwares/home-saanvi-backups/ca-certificates`
+
 ```bash
 # Root CA: valid 10 years
 openssl req -x509 -new -nodes -newkey rsa:4096 -sha256 -days 3650 \
