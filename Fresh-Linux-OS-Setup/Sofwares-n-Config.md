@@ -1781,13 +1781,27 @@ sudo systemctl disable vncserver@:1.service
 # Apache/Libre Open Office
 
 # Other common softwares
+
 ```bash
 for PKG in supertux tuxmath tuxpaint supertuxkart gimp notepadqq scratch gparted; do
   sudo apt install -y $PKG
 done
+
+# On raspberry pi
+  # supertuxkart is sluggish. Install vulkan drivers, and active it
+sudo apt update
+sudo apt install mesa-vulkan-drivers vulkan-tools mesa-utils
+
+glxinfo -B | grep "Device"
+vulkaninfo --summary | grep "deviceName"
+
+supertuxkart --render-driver=vulkan -w -s 1280x720
+
 ```
 
 ## Ports to open for supertuxkart
+
+```bash
 sudo ufw allow 2759/udp
 sudo ufw allow 2759/tcp
 sudo ufw allow 2757/udp
@@ -1803,6 +1817,7 @@ sudo firewall-cmd --add-port=2757/udp --permanent
 sudo firewall-cmd --add-port=2757/tcp --permanent
 
 sudo firewall-cmd --reload
+```
 
 # GCompris
   > Use "Software" application
